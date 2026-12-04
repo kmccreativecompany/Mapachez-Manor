@@ -1,7 +1,7 @@
 """Browser checks for the first minutes of play, from the 2026-11-26 review.
 
-- After the first guest, "Explore the manor" asks for a name once, and Skip goes straight in
-  (it used to ask twice, then ask a brand-new player whether to start over).
+- A new casual player goes directly to the radio and into a story request.
+- Quick Shift and story play never ask for a certificate name.
 - On phones, the next thread sits right under the map.
 - A returning player with an evening in progress sees "Continue" as the big gold button.
 - Adding new core guest moments keeps a hotel pack's saved progress with the right scenario.
@@ -33,60 +33,62 @@ class FirstMinute(base.Growth):
     def heading(self):
         return self.page.evaluate("document.querySelector('#modal[open]')?document.getElementById('modal-heading').innerText:null")
 
-    def first_guest_then_explore(self):
-        self.page.locator('#mode-solo').click()
-        self.answer(best=True)
-        self.page.locator('#modal-body button', has_text='Explore the manor').click()
-
-    def test_01_explore_asks_for_a_name_once_and_skip_goes_straight_in(self):
-        self.first_guest_then_explore()
-        self.assertEqual(self.heading(), 'Your name, for your certificates')
-        self.page.locator('#modal-body button', has_text='Skip for now').click()
-        self.page.wait_for_timeout(300)
-        self.assertIsNone(self.heading(), 'no second name box and no "A fresh evening?" question')
-        self.assertTrue(self.page.locator('#game-shell').is_visible())
-
-    def test_02_saving_a_name_also_goes_straight_in(self):
-        self.first_guest_then_explore()
-        self.page.locator('#co-name').fill('Ada Lovelace')
-        self.page.locator('#modal-body button', has_text='Save my name').click()
-        self.page.wait_for_timeout(300)
+    def test_01_story_opens_at_the_radio_and_can_walk_to_first_guest(self):
         self.assertIsNone(self.heading())
+        self.page.locator('#begin').click()
+        self.assertEqual(self.heading(), 'Delores, on the radio')
         self.assertTrue(self.page.locator('#game-shell').is_visible())
+        self.page.get_by_role('button', name='Take Lady Vesper’s supper request', exact=False).click()
+        self.page.wait_for_function("document.querySelector('#modal[open] #modal-heading')?.innerText === 'Lady Vesper'")
+        self.assertFalse(self.page.locator('#co-name').count())
+
+    def test_02_quick_shift_never_starts_with_a_certificate_form(self):
+        self.page.locator('#title-quick').click()
+        self.assertIn('QUICK SHIFT', self.page.locator('#modal-body .overline').inner_text())
+        self.assertFalse(self.page.locator('#co-name').count())
 
     def test_03_phone_next_step_sits_under_the_map(self):
         self.context.close()
         self.setUp(viewport={'width': 390, 'height': 664})
-        self.first_guest_then_explore()
-        self.page.locator('#modal-body button', has_text='Skip for now').click()
+        self.page.locator('#begin').click()
+        self.page.keyboard.press('Escape')
         step = self.page.locator('#next-step')
         step.wait_for(state='visible')
         box = step.bounding_box()
         self.assertLessEqual(box['y'] + box['height'], 664, 'the next step is on the first screen')
         self.assertIn('Take the night briefing', step.inner_text())
         step.click()
-        self.page.wait_for_function("document.querySelector('#modal[open]')", timeout=8000)
+        self.page.wait_for_function("document.querySelector('#modal[open] #modal-heading')?.innerText === 'Delores, on the radio'")
 
-    def test_04_desktop_keeps_the_sidebar_threads_only(self):
-        self.first_guest_then_explore()
-        self.page.locator('#modal-body button', has_text='Skip for now').click()
+    def test_04_desktop_shows_story_continuation_without_mobile_hud_button(self):
+        self.page.locator('#begin').click()
+        self.page.get_by_role('button', name='Take Lady Vesper’s supper request', exact=False).click()
+        self.page.get_by_role('button', name='may I confirm', exact=False).click()
+        self.page.get_by_role('button', name='twenty-five minutes', exact=False).click()
+        step = self.page.locator('#modal-body .next-step .primary-button')
+        self.assertTrue(step.is_visible(), 'the desktop story continuation must not be hidden')
+        self.assertIn('Review Room 203', step.inner_text())
         self.assertFalse(self.page.locator('#next-step').is_visible())
-        self.assertTrue(self.page.locator('#tasks .task-card').first.is_visible())
+        step.click()
+        self.page.get_by_role('heading', name='The front desk').wait_for()
 
     def test_05_returning_player_sees_continue_as_the_main_button(self):
-        self.first_guest_then_explore()
-        self.page.locator('#modal-body button', has_text='Skip for now').click()
-        self.page.wait_for_timeout(300)
+        self.page.locator('#begin').click()
         self.page.reload()
         self.page.locator('#continue').wait_for(state='visible')
         cls = self.page.evaluate("[...document.querySelectorAll('.title-actions > button:not([hidden])')].slice(0,2).map(b=>b.id+':'+b.className)")
         self.assertEqual(cls, ['continue:primary-button', 'begin:glass-button'])
+        self.page.locator('#continue').click()
+        self.assertTrue(self.page.locator('#game-shell').is_visible())
+        self.assertIsNone(self.heading())
 
-    def test_06_new_player_still_sees_begin_as_the_main_button(self):
-        self.page.locator('#mode-solo').click()
-        self.page.keyboard.press('Escape')
+    def test_06_hotel_training_still_has_an_explicit_entrance(self):
         self.assertIn('primary-button', self.page.locator('#begin').get_attribute('class'))
         self.assertFalse(self.page.locator('#continue').is_visible())
+        self.page.locator('#title-hotel-mode').click()
+        self.page.locator('#mode-hotel').click()
+        self.assertEqual(self.heading(), 'Your hotel training')
+        self.assertTrue(self.page.locator('#setup-name').is_visible())
 
     def test_07_hotel_pack_progress_follows_new_core_moments(self):
         self.context.close()

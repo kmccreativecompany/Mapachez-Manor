@@ -101,34 +101,17 @@ class Setup(unittest.TestCase):
     def state(self, page):
         return page.evaluate('window.setupTest')
 
-    def test_01_first_visit_just_for_fun_reaches_a_guest_in_one_tap(self):
+    def test_01_first_visit_reaches_the_story_in_one_tap(self):
         page = self.open()
-        page.wait_for_selector('#modal[open] #mode-solo')
-        self.assertIn('How are you playing?', page.inner_text('#modal-heading'))
-        page.click('#mode-solo')
-        page.wait_for_selector('#modal-body .choice')
-        self.assertIn('YOUR FIRST GUEST', page.inner_text('#modal-body .overline'))
-        page.locator('#modal-body .choice').first.click()
-        page.wait_for_selector('.gm-result')
-        buttons = page.locator('#modal-body .gm-result .action-row button').all_inner_texts()
-        self.assertTrue(any('quick shift' in b.lower() for b in buttons), buttons)
-        s = self.state(page)
-        self.assertEqual(s['profile']['mode'], 'solo')
-        self.assertTrue(s['profile']['hooked'])
-        self.assertIn('first-hello', s['growth']['pins'])
-        self.assertGreater(s['profile']['week']['pts'], 0)
-        page.click('#modal-body .gm-result .primary-button')
-        # Right after the first guest, Delores offers to put the player's name on certificates (optional).
-        page.wait_for_selector('#co-name')
-        self.assertIn('gamified e-course', page.inner_text('#modal-body'))
-        page.click('#co-name-row .secondary-button')
-        page.wait_for_selector('#modal-body .gm-dots i')
-        self.assertIsNotNone(self.state(page)['shift'])
+        self.assertFalse(page.locator('#modal').evaluate('(node) => node.open'))
+        page.click('#begin')
+        self.assertIn('Delores, on the radio', page.inner_text('#modal-heading'))
+        self.assertEqual(self.state(page)['profile']['mode'], 'solo')
+        self.assertFalse(page.locator('#co-name').count())
         page.reload()
         page.wait_for_function('window.setupTest')
-        page.wait_for_timeout(300)
-        self.assertFalse(page.evaluate("document.getElementById('modal').open"), 'Welcome choice should not reopen')
         self.assertIn('Playing just for fun', page.inner_text('#play-mode'))
+        self.assertFalse(page.locator('#modal').evaluate('(node) => node.open'))
 
     def test_02_existing_players_keep_progress_and_are_not_interrupted(self):
         page = self.open(seeded(growth=GROWTH))
@@ -138,7 +121,7 @@ class Setup(unittest.TestCase):
         self.assertEqual(s['growth']['answers'], 9)
         self.assertEqual(s['growth']['pts']['trust'], 30)
         self.assertEqual(s['profile']['mode'], '')
-        self.assertIn('How are you playing?', page.inner_text('#play-mode'))
+        self.assertIn('Playing just for fun', page.inner_text('#play-mode'))
         page.click('#play-mode-change')
         page.click('#mode-solo')
         page.wait_for_timeout(200)
@@ -147,6 +130,7 @@ class Setup(unittest.TestCase):
 
     def test_03_hotel_role_shapes_quick_shifts_and_certificate_prints(self):
         page = self.open()
+        page.click('#title-hotel-mode')
         page.click('#mode-hotel')
         page.fill('#setup-name', 'Rosa Delgado')
         page.click('[data-role="dining"]')
@@ -205,6 +189,7 @@ class Setup(unittest.TestCase):
         self.assertTrue(code.startswith('MMPACK1-'))
         # Staff member on another device: paste the code during hotel setup.
         staff = self.open()
+        staff.click('#title-hotel-mode')
         staff.click('#mode-hotel')
         staff.fill('#pack-paste', code)
         staff.click('#pack-paste-go')
@@ -263,13 +248,12 @@ class Setup(unittest.TestCase):
 
     def test_06_spanish_moments_menus_and_reports(self):
         page = self.open()
+        page.click('#title-hotel-mode')
         page.click('[data-lang="es"]')
         page.wait_for_function("window.setupTest && window.setupTest.profile.lang === 'es'")
-        page.wait_for_selector('#modal[open] #mode-solo')
-        self.assertIn('¿Cómo vas a jugar?', page.inner_text('#modal-heading'))
-        page.click('#mode-solo')
+        page.click('#title-quick')
         page.wait_for_selector('#modal-body .choice')
-        self.assertIn('TU PRIMER HUÉSPED', page.inner_text('#modal-body .overline'))
+        self.assertIn('TURNO RÁPIDO', page.inner_text('#modal-body .overline'))
         self.assertIn('¿Qué haces?', page.inner_text('#modal-body'))
         titles = [m['title'] for m in self.state(page)['moments']]
         self.assertIn('Suena el teléfono a las 8:12 PM', titles)
@@ -293,6 +277,7 @@ class Setup(unittest.TestCase):
         self.assertTrue(s['demo'])
         self.assertEqual(len(s['moments']), 12)
         self.assertIn('FREE DEMO NIGHT', page.inner_text('#play-mode'))
+        page.click('#title-hotel-mode')
         page.click('#mode-hotel')
         self.assertIn('Part of the full edition', page.inner_text('#modal-heading'))
         page.click('#full-back')
@@ -305,6 +290,7 @@ class Setup(unittest.TestCase):
 
     def test_09_phone_screens_fit_one_thumb(self):
         page = self.open(viewport={'width': 390, 'height': 844})
+        page.click('#title-hotel-mode')
         page.wait_for_selector('#modal[open] #mode-solo')
         box = page.locator('#mode-solo').bounding_box()
         self.assertGreaterEqual(box['height'], 48)

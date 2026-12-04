@@ -198,7 +198,7 @@ button,.choice,.mode-card,.role-btn,a{touch-action:manipulation}
 .look b{font-size:12px}.look small{font-size:10px;color:#5a6655}
 .growth-medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;font-size:22px;background:radial-gradient(circle at 35% 30%,#fff3d2,#e8ce92);box-shadow:inset 0 -3px 0 #0002,0 0 0 4px #e9d7a9}
 .growth-confetti{position:fixed;inset:0;width:100vw;height:100vh;margin:0;padding:0;border:0;background:transparent;pointer-events:none;overflow:visible}
-@media(max-width:800px){#growth-pop{top:6px;gap:10px;padding:6px 16px 6px 6px}#growth-pop .growth-medal{width:32px;height:32px;font-size:17px;box-shadow:inset 0 -2px 0 #0002,0 0 0 3px #e9d7a9}#growth-pop b{font-size:14px}#growth-pop small{font-size:8px;margin-bottom:1px}}.next-step{display:none}@media(max-width:800px){.next-step:not([hidden]){display:flex;width:100%;margin:10px 0 0;position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px #12302733;align-items:center;gap:8px;flex:1 1 100%;min-height:44px;padding:10px 14px;border-radius:6px;text-align:left;font-size:13px}.next-step span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}.next-step b{flex:1}.next-step svg{width:15px;height:15px}}
+@media(max-width:800px){#growth-pop{top:6px;gap:10px;padding:6px 16px 6px 6px}#growth-pop .growth-medal{width:32px;height:32px;font-size:17px;box-shadow:inset 0 -2px 0 #0002,0 0 0 3px #e9d7a9}#growth-pop b{font-size:14px}#growth-pop small{font-size:8px;margin-bottom:1px}}#next-step{display:none}@media(max-width:800px){#next-step:not([hidden]){display:flex;width:100%;margin:10px 0 0;position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 6px 18px #12302733;align-items:center;gap:8px;flex:1 1 100%;min-height:44px;padding:10px 14px;border-radius:6px;text-align:left;font-size:13px}#next-step span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}#next-step b{flex:1}#next-step svg{width:15px;height:15px}}
 @media (max-width:820px){.growth-card:not(.in-modal){grid-column:1/-1}.gm-summary b{font-size:20px}}
 /* COMEDY v1 */
 .gm-quip{margin:0;padding:10px 12px;border-radius:6px;background:#fbf1d6;font:italic 15px/1.5 Georgia,serif;color:var(--ink);animation:gmBeat .5s .7s both}
@@ -407,7 +407,7 @@ body.large-text .fun-night p,body.large-text .fun-remember,body.large-text .fun-
       <p class="chapter-label">CHAPTER ONE</p>
       <h2>The Midnight Rehearsal</h2>
       <p class="title-copy">A quiet hotel. Three unfinished stories.<br>Some nights are worth staying up for.</p>
-      <div class="title-actions"><button id="begin" class="primary-button">Begin your night <svg><use href="#arrow"/></svg></button><button id="title-who" class="glass-button" type="button" aria-haspopup="dialog">🎨 Character Creator</button><button id="title-quick" class="glass-button" aria-keyshortcuts="Q">✨ Quick shift · 3 min</button><button id="continue" class="glass-button" hidden>Continue your evening</button><button id="explore-festival" class="glass-button">Explore the festival <svg><use href="#arrow"/></svg></button><button id="title-training" class="glass-button">Training desk</button><button id="title-memories" class="glass-button" aria-keyshortcuts="M">Memory Book</button></div>
+      <div class="title-actions"><button id="begin" class="primary-button">Begin your night <svg><use href="#arrow"/></svg></button><button id="title-who" class="glass-button" type="button" aria-haspopup="dialog">🎨 Character Creator</button><button id="title-quick" class="glass-button" aria-keyshortcuts="Q">✨ Quick shift · 3 min</button><button id="continue" class="glass-button" hidden>Continue your evening</button><button id="explore-festival" class="glass-button">Explore the festival <svg><use href="#arrow"/></svg></button><button id="title-hotel-mode" class="glass-button" type="button" aria-haspopup="dialog">🛎️ Training with my hotel</button><button id="title-training" class="glass-button">Training desk</button><button id="title-memories" class="glass-button" aria-keyshortcuts="M">Memory Book</button></div>
       <p class="title-foot">Explore. Listen. Leave things a little better.</p>
     </div>
     <div class="title-bottom"><span>ONE STORY SHIFT · PLAY AT YOUR PACE</span><span>Original world &amp; characters · Silver Key Games</span></div>
@@ -3684,7 +3684,7 @@ function scene({title,guest,kicker,text,context,options,standard,speaker}){
 /* KMC-ADD ux v1: the "thread moves forward" card offers the next step directly */
 function done(title,text,next){
   const tasks=state?getTasks(state):[];
-  const task=(next&&tasks.find(t=>t.station===next))||tasks.find(t=>t.id===focused)||tasks[0];
+  const task=(next?tasks.find(t=>t.station===next):null)||(!next?(tasks.find(t=>t.id===focused)||tasks[0]):null);
   const station=next||task?.station;
   scene({title,kicker:'A THREAD MOVES FORWARD',text:[text]});
   if(!station){choices([{text:'Return to the manor',run:closeModal}],'done');return;}
@@ -4096,13 +4096,20 @@ function renderHUD(){
   for(const [k] of METERS){const bar=document.querySelector('.meter[data-k="'+k+'"] .bar');if(bar){bar.firstChild.style.width=state.metrics[k]+'%';bar.setAttribute('aria-valuenow',state.metrics[k]);}}
   $('streak').hidden=state.streak<1;$('streak').textContent='SEAMLESS STREAK · '+state.streak;
 }
-function enterGame(s){world.stop();stopFestivalAudio();festivalActive=false;state=polish(s);rememberEvening(state);lobbyView.elapsed=0;lobbyView.last=null;lobbyView.line='';focused=null;titleVisible=false;$('title-screen').hidden=true;$('game-shell').hidden=false;updateFestivalArea();renderHUD();world.resize();if(state.phase==='ended')showEnding();else if(!state.flags.briefed)toast('Choose “Take the night briefing” to walk to the desk.');}
+function enterGame(s,{radioOpening=false}={}){world.stop();stopFestivalAudio();festivalActive=false;state=polish(s);rememberEvening(state);lobbyView.elapsed=0;lobbyView.last=null;lobbyView.line='';focused=null;titleVisible=false;$('title-screen').hidden=true;$('game-shell').hidden=false;updateFestivalArea();renderHUD();world.resize();if(state.phase==='ended')showEnding();else if(!state.flags.briefed&&!radioOpening)toast('Choose “Take the night briefing” to walk to the desk.');}
 function beginNew(){
   if(resume&&resume.phase==='playing'){
     scene({title:'A fresh evening?',text:['Your current evening is saved on this device. Starting again replaces that saved shift. Your Memory Book stays with you.'],options:[{text:'Continue my saved evening',run:()=>{closeModal();enterGame(structuredClone(resume));}},{text:'Begin a fresh evening',run:()=>{closeModal();enterGame(createState());save();}}]});
   }else{enterGame(createState());save();}
 }
-$('begin').onclick=beginNew;
+function beginStoryFromTitle(){
+  // Existing evenings still use the normal continue / fresh-start flow.
+  if(resume||profile.mode==='hotel'){beginNew();return;}
+  if(!profile.mode){profile.mode='solo';storeProfile();renderTitleMode();}
+  enterGame(createState(),{radioOpening:true});save();
+  briefing(true);
+}
+$('begin').onclick=beginStoryFromTitle;
 $('continue').onclick=()=>{if(resume)enterGame(structuredClone(resume));};
 $('home').onclick=()=>{world.stop();stopFestivalAudio();festivalActive=false;updateFestivalArea();save();titleVisible=true;$('lobby-chatter').hidden=true;$('title-screen').hidden=false;$('game-shell').hidden=true;$('continue').hidden=!resume;if(resume)$('continue').textContent=resume.phase==='ended'?'Read your evening’s ending':'Continue your evening';};
 /* A saved evening in progress? Then "Continue" is the big gold button, first in line. */
@@ -4147,8 +4154,15 @@ function interact(id){
   if(id==='r202')return finch();
   scene({title:STATIONS[id].name,kicker:'A SMALL MOMENT',text:[id==='r201'?'A neatly folded newspaper rests outside the door. Someone has circled the crossword’s one unsolved clue. The clue is “rest.”':'A quiet, inspected room waits behind this door. Not every empty space needs filling.'],options:[{text:'Leave the quiet undisturbed',run:closeModal}]});
 }
-function briefing(){
-  scene({title:'Delores, on the radio',kicker:'YOUR NIGHT BEGINS',text:['“Welcome to the night shift. Lady Vesper is expecting supper. Ms. Vale has lost something important. Mr. Finch has asked whether our piano comes with an audience.”','“Listen before promising. Follow each request all the way through. The manor is kinder when people know what happens next.”'],context:'Choose a thread to walk there. The clock advances through decisions, never while you read or explore.',options:[{text:'I’m ready. Let’s take care of tonight.',detail:'Begin the shift. Three guest threads become available.',run:()=>act('brief')}]});
+function briefing(radioOpening=false){
+  const options=radioOpening?[
+    {text:'Take Lady Vesper’s supper request',detail:'Walk to Room 203. The other requests can wait.',run:()=>act('brief',{},()=>{focused='supper';renderHUD();visit('r203');})},
+    {text:'Let me choose where to start',detail:'See all three guest requests.',run:()=>act('brief')}
+  ]:[{text:'I’m ready. Let’s take care of tonight.',detail:'Begin the shift. Three guest threads become available.',run:()=>act('brief')}];
+  scene({title:'Delores, on the radio',kicker:'YOUR NIGHT BEGINS',text:radioOpening?[
+    'The radio crackles. “Welcome to the night shift. Room 203 is expecting supper. Lady Vesper has asked for two spoons. I only see one name on the reservation.”',
+    '“Ms. Vale has lost something important, and a gentleman wants to know whether our piano comes with an audience. One thing at a time.”'
+  ]:['“Welcome to the night shift. Lady Vesper is expecting supper. Ms. Vale has lost something important. Mr. Finch has asked whether our piano comes with an audience.”','“Listen before promising. Follow each request all the way through. The manor is kinder when people know what happens next.”'],context:'Choose a thread to walk there. The clock advances through decisions, never while you read or explore.',options});
 }
 function desk(){
   const f=state.flags,options=[
@@ -4204,7 +4218,12 @@ function openTray(){
     const b=document.createElement('button');b.className='tray-item';b.setAttribute('aria-pressed','false');b.innerHTML='<svg aria-hidden="true" viewBox="0 0 36 36">'+trayIcons[id]+'</svg><span>'+esc(label)+'</span>';
     b.onclick=()=>{if(selected.has(id))selected.delete(id);else selected.add(id);b.classList.toggle('selected',selected.has(id));b.setAttribute('aria-pressed',String(selected.has(id)));b.querySelector('.selected-mark')?.remove();if(selected.has(id)){const mark=document.createElement('span');mark.className='selected-mark';mark.textContent='✓';b.append(mark);}};$('tray-grid').append(b);
   }
-  $('pack-tray').onclick=()=>act('packTray',{items:[...selected]},()=>done('Everything accounted for','The verified supper is covered, the ticket matches, and both spoons are present. Room 203 is ready for a delivery check.','r203'));
+  $('pack-tray').onclick=()=>act('packTray',{items:[...selected]},()=>{
+    const spill=state.flags.hazard==='reported';
+    done('Everything accounted for',spill
+      ?'The order is packed, but the radio reports water at the conservatory doorway. Secure the route before carrying the tray upstairs.'
+      :'The verified supper is covered, the ticket matches, and both spoons are present. Room 203 is ready for a delivery check.',spill?'leak':'r203');
+  });
 }
 function vale(){
   const f=state.flags;
@@ -5170,7 +5189,7 @@ function translateTitle(){
   set('#title-screen .chapter-label',t('CHAPTER ONE'));
   const copy=document.querySelector('#title-screen .title-copy');if(copy)copy.innerHTML=esc(t('A quiet hotel. Three unfinished stories.'))+'<br>'+esc(t('Some nights are worth staying up for.'));
   set('#begin',t('Begin your night')+' ');set('#title-quick',t('✨ Quick shift · 3 min'));set('#explore-festival',t('Explore the festival')+' ');
-  set('#title-training',t('Training desk'));set('#title-memories',t('Memory Book'));set('#title-settings',t('Comfort & sound'));
+  set('#title-training',t('Training desk'));set('#title-hotel-mode','🛎️ '+t('Training with my hotel'));set('#title-memories',t('Memory Book'));set('#title-settings',t('Comfort & sound'));
   set('#title-screen .title-foot',t('Explore. Listen. Leave things a little better.'));
   document.documentElement.lang=profile.lang;
   const narrate=$('narrate');if(narrate&&narrate.lastChild)narrate.lastChild.nodeValue=' '+t('Read this aloud');
@@ -5182,8 +5201,8 @@ function renderTitleMode(){
   let chip=$('play-mode');const actions=document.querySelector('#title-screen .title-actions');if(!actions)return;
   if(!chip){chip=document.createElement('div');chip.id='play-mode';chip.className='play-mode';actions.before(chip);}
   const role=roleInfo(profile.role),managerShown=!DEMO_BUILD&&(profile.mode==='hotel'||!!pack.hotel||pack.moments.length>0||boardCodes().length>0);
-  const line=profile.mode==='hotel'?'🛎️ '+esc(pack.hotel||t('Training with my hotel'))+' · '+esc(t(role.name)):profile.mode==='solo'?'🎈 '+esc(t('Playing just for fun')):'👋 '+esc(t('How are you playing?'));
-  chip.innerHTML=(DEMO_BUILD?'<b class="demo-ribbon">'+esc(t('FREE DEMO NIGHT'))+'</b>':'')+'<span>'+line+' <button id="play-mode-change" class="chip-link">'+esc(profile.mode?t('Change'):t('Choose'))+'</button></span>'+
+  const line=profile.mode==='hotel'?'🛎️ '+esc(pack.hotel||t('Training with my hotel'))+' · '+esc(t(role.name)):profile.mode==='solo'?'🎈 '+esc(t('Playing just for fun')):'🎈 '+esc(t('Playing just for fun'));
+  chip.innerHTML=(DEMO_BUILD?'<b class="demo-ribbon">'+esc(t('FREE DEMO NIGHT'))+'</b>':'')+'<span>'+line+' <button id="play-mode-change" class="chip-link">'+esc(t('Change'))+'</button></span>'+
     '<button id="title-report" class="chip-pill">🏅 '+esc(t(profile.mode==='hotel'?'My report & certificates':'My progress & certificate'))+'</button>'+
     (managerShown?'<button id="title-manager" class="chip-pill">📋 '+esc(t('Manager corner'))+'</button>':'');
   $('play-mode-change').onclick=()=>openChooser(false);$('title-report').onclick=()=>openReport();
@@ -5194,7 +5213,7 @@ const growthRender=renderGrowth;
 renderGrowth=function(){growthRender();const foot=document.querySelector('#growth .growth-foot');if(!foot||$('growth-report'))return;
   const b=document.createElement('button');b.id='growth-report';b.className='text-button';b.textContent='🎓 '+t('Report');b.onclick=()=>openReport();foot.append(b);};
 
-/* The welcome choice. Fun is one tap to the first guest; hotels add a name and a role. */
+/* The optional mode chooser keeps hotel setup, manager tools and language together. */
 function langButtons(){return '<div class="lang-row" role="group" aria-label="Language">'+LANGS.map(([k,label])=>'<button class="lang-btn" data-lang="'+k+'" aria-pressed="'+(profile.lang===k)+'">'+esc(label)+'</button>').join('')+'</div>';}
 function wireLang(){for(const b of body.querySelectorAll('[data-lang]'))b.onclick=()=>{if(b.dataset.lang===profile.lang)return;profile.lang=b.dataset.lang;storeProfile();location.reload();};}
 function openChooser(first){
@@ -5204,7 +5223,7 @@ function openChooser(first){
     '<button class="mode-card" id="mode-hotel"><span class="mode-icon">🛎️</span><b>'+esc(t('Training with my hotel'))+'</b><small>'+esc(t('Pick your role and earn certificates your manager can file.'))+'</small>'+(DEMO_BUILD?'<em class="full-badge">'+esc(t('Full edition'))+'</em>':'')+'</button></div>'+
     '<button class="text-button manager-link" id="mode-manager">📋 '+esc(t('I’m a manager setting up my hotel'))+'</button>');
   wireLang();
-  $('mode-solo').onclick=()=>{profile.mode='solo';storeProfile();renderTitleMode();afterChoice();};
+  $('mode-solo').onclick=()=>{profile.mode='solo';storeProfile();renderTitleMode();closeModal();if(!resume&&growth.answers===0)beginStoryFromTitle();else toast(t('All set. Enjoy your shift.'));};
   $('mode-hotel').onclick=()=>DEMO_BUILD?openFullEdition():openHotelSetup();
   $('mode-manager').onclick=()=>DEMO_BUILD?openFullEdition():openManager();
   if(first)$('modal-hint').textContent=t('Esc to look around first');
@@ -5426,7 +5445,7 @@ function printTeam(all){
 /* Wire it in. */
 translateTitle();renderTitleMode();renderGrowth();
 const setupHome=$('home').onclick;$('home').onclick=function(){setupHome.apply(this,arguments);renderTitleMode();};
-if(!profile.mode&&!resume&&growth.answers===0)requestAnimationFrame(()=>openChooser(true));
+$('title-hotel-mode').onclick=()=>openChooser(false);
 /* ==== end SETUP v1 UI ==== */
 
 /* ==== FUN v1: rush hour, regulars who remember you, the lily mystery, surprise nights
@@ -10826,18 +10845,7 @@ function openNameWelcome(next){
   courseNameForm($('co-name-host'),{done:()=>{closeModal();next();}});
   narrativeText=body.innerText;
 }
-/* Asked once, right after the very first guest, so that guest is still one tap away. */
-let nameAfterHook=false;
-const courseAfterChoice=afterChoice;
-afterChoice=function(){
-  const was=profile.hooked,r=courseAfterChoice.apply(this,arguments);
-  if(!was&&profile.hooked&&!profile.name&&!course.asked&&!course.passed)nameAfterHook=true;
-  return r;
-};
-for(const [get,set] of [[()=>startQuickShift,f=>{startQuickShift=f;}],[()=>beginNew,f=>{beginNew=f;}]]){
-  const orig=get();
-  set(function(){if(nameAfterHook&&!profile.name&&!course.asked){nameAfterHook=false;const args=arguments;return openNameWelcome(()=>orig.apply(this,args));}return orig.apply(this,arguments);});
-}
+/* Certificate names are requested by certificate and training tools, never by story or Quick Shift. */
 
 /* Once a certificate carries a name, the progress report's name box is locked too. */
 const courseOpenReport=openReport;
