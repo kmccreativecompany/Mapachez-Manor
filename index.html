@@ -4199,7 +4199,10 @@ function kitchen(){
   if(f.supperRequested&&!f.recordViewed)return scene({title:'Before the kitchen begins',kicker:'CHEF MIRELLE',text:['“Before I make anything, what does the guest’s record say?”'],options:[{text:'Review Lady Vesper’s record',run:()=>openLedger('guests','vesper')}]});
   if(f.supperRequested&&f.recordViewed&&!f.chefVerified)return scene({title:'A check, not an assumption',kicker:'CHEF MIRELLE',text:['You relay the order and the sesame allergy. Chef Mirelle checks the ingredients for this batch and reviews how it will be prepared.','“I can prepare this modified soup for her order. Confirm that with the guest. Don’t turn one verified order into a promise about every meal.”'],context:'The kitchen’s confirmation applies to this order. Any future order needs its own review.',standard:'unsure',options:[{text:'Record the kitchen’s confirmation',detail:'Then set and inspect the tray.',run:()=>act('chefCheck',{},openTray)}]});
   if(f.chefVerified&&!f.trayPacked)return openTray();
-  if(f.trayPacked&&!f.supperServed)return scene({title:'The tray is ready',standard:'early',text:['The checked supper is with you. Its destination is Room 203.'],options:[{text:'Walk to Lady Vesper’s room',run:()=>visit('r203')}]});
+  if(f.trayPacked&&!f.supperServed){
+    if(f.hazard==='reported')return done('The tray is ready','The checked supper is with you. Radio: the conservatory doorway still needs securing.','leak');
+    return scene({title:'The tray is ready',standard:'early',text:['The checked supper is with you. Its destination is Room 203.'],options:[{text:'Walk to Lady Vesper’s room',run:()=>visit('r203')}]});
+  }
   scene({title:'A kitchen with good timing',kicker:'A SMALL MOMENT',text:['Rosemary, warm linen, and the soft clink of china. Chef Mirelle is labeling tomorrow’s ingredients with the gravity of someone signing a peace treaty.'],options:[{text:'Return to the manor',run:closeModal}]});
 }
 const trayIcons={
@@ -4213,15 +4216,23 @@ const trayIcons={
 };
 function openTray(){
   const selected=new Set(),items=[['soup','Verified pumpkin soup'],['cover','Tray cover'],['spoons','Two spoons'],['napkin','Linen napkin'],['water','Water'],['ticket','Room 203 ticket'],['coffee','Coffee']];
-  openModal(titleHTML('A tray tells a story','SET · CHECK · DELIVER')+'<div class="order-ticket"><b>Room 203 · Lady Vesper</b>Pumpkin soup · water · two spoons<br>Sesame allergy: this preparation checked by Chef Mirelle.<br>Include a cover, linen napkin, and the correct ticket.</div><div id="tray-grid" class="tray-grid"></div><div class="action-row"><button id="pack-tray" class="primary-button">Inspect &amp; pack the tray</button></div>');
+  const required=items.filter(([id])=>id!=='coffee');
+  openModal(titleHTML('A tray tells a story','SET · CHECK · DELIVER')+'<div class="order-ticket"><b>Room 203 · Lady Vesper</b>Pumpkin soup · water · two spoons<br>Sesame allergy: this preparation checked by Chef Mirelle.<br>Include a cover, linen napkin, and the correct ticket.</div><div id="tray-grid" class="tray-grid" role="group" aria-label="Tray items"></div><div id="tray-status" class="order-ticket" role="status" aria-live="polite" aria-atomic="true">0 of 6 required items selected.</div><div class="action-row"><button id="pack-tray" class="primary-button" aria-describedby="tray-status">Inspect &amp; pack the tray</button></div>');
+  function updateTrayStatus(){
+    const count=required.filter(([id])=>selected.has(id)).length;
+    const status=count+' of '+required.length+' required items selected. '+(selected.has('coffee')?'Coffee was not ordered. Remove it before packing.':count===required.length?'Ready for inspection.':'Select the remaining items listed on the ticket.');
+    $('tray-status').textContent=status;
+    narrativeText=body.innerText;
+  }
   for(const [id,label] of items){
     const b=document.createElement('button');b.className='tray-item';b.setAttribute('aria-pressed','false');b.innerHTML='<svg aria-hidden="true" viewBox="0 0 36 36">'+trayIcons[id]+'</svg><span>'+esc(label)+'</span>';
-    b.onclick=()=>{if(selected.has(id))selected.delete(id);else selected.add(id);b.classList.toggle('selected',selected.has(id));b.setAttribute('aria-pressed',String(selected.has(id)));b.querySelector('.selected-mark')?.remove();if(selected.has(id)){const mark=document.createElement('span');mark.className='selected-mark';mark.textContent='✓';b.append(mark);}};$('tray-grid').append(b);
+    b.onclick=()=>{if(selected.has(id))selected.delete(id);else selected.add(id);b.classList.toggle('selected',selected.has(id));b.setAttribute('aria-pressed',String(selected.has(id)));b.querySelector('.selected-mark')?.remove();if(selected.has(id)){const mark=document.createElement('span');mark.className='selected-mark';mark.textContent='✓';b.append(mark);}body.querySelector('.inline-error')?.remove();updateTrayStatus();};$('tray-grid').append(b);
   }
+  updateTrayStatus();
   $('pack-tray').onclick=()=>act('packTray',{items:[...selected]},()=>{
     const spill=state.flags.hazard==='reported';
     done('Everything accounted for',spill
-      ?'The order is packed, but the radio reports water at the conservatory doorway. Secure the route before carrying the tray upstairs.'
+      ?'Tray packed. Radio: water at the conservatory doorway. Secure the area with Pip or handle it yourself, then return to Room 203.'
       :'The verified supper is covered, the ticket matches, and both spoons are present. Room 203 is ready for a delivery check.',spill?'leak':'r203');
   });
 }
@@ -4257,8 +4268,8 @@ function hazard(){
   const f=state.flags;
   if(!f.hazard)return scene({guest:'nine',title:'M. Nine',text:['“The evening is proceeding within reasonable tolerances. I find that reassuring.”'],options:[{text:'Wish them a pleasant evening',run:closeModal}]});
   if(f.hazard==='reported')return scene({guest:'nine',title:'A rather precise little lake',kicker:'PRIORITY · CONSERVATORY DOORWAY',text:['“Water is spreading across the conservatory doorway. Forty-six tiles, at last count. I thought it impolite to leave you with a vague lake.”','Pip answers the radio: “I can secure the doorway, or finish the music stand. Give me one job and I’ll own it.”'],context:'Keep people clear and dispatch engineering. The alternate entrance stays available. Neither option authorizes reopening before a verified repair.',options:[
-    {text:'Ask Pip to secure it while you call engineering',detail:'A confirmed handoff saves time. The music stand will need improvising.',run:()=>act('secureHazard',{method:'delegate'},()=>done('A job with an owner','Pip confirms the barrier is in place. Engineering accepts the call. Use the alternate entrance until clearance is verified.'))},
-    {text:'Secure it yourself; let Pip prepare the stand',detail:'Takes a little longer. Pip can finish the rehearsal setup.',run:()=>act('secureHazard',{method:'self'},()=>done('Two people, two clear jobs','You secure the doorway and arrange engineering. Pip prepares the stand. The barrier stays up until the repair is confirmed.'))}
+    {text:'Ask Pip to secure it while you call engineering',detail:'A confirmed handoff saves time. The music stand will need improvising.',run:()=>act('secureHazard',{method:'delegate'},()=>done('A job with an owner','Pip confirms the barrier is in place. Engineering accepts the call. Pip is on doorway duty; the music stand will need improvising. Use the alternate entrance until clearance is verified.',state.flags.trayPacked&&!state.flags.supperServed?'r203':undefined))},
+    {text:'Secure it yourself; let Pip prepare the stand',detail:'Takes a little longer. Pip can finish the rehearsal setup.',run:()=>act('secureHazard',{method:'self'},()=>done('Two people, two clear jobs','You secure the doorway and arrange engineering. Pip prepares the stand. The barrier stays up until the repair is confirmed.',state.flags.trayPacked&&!state.flags.supperServed?'r203':undefined))}
   ]});
   scene({guest:'nine',title:'An accurate update',text:[f.hazard==='fixed'?'“A dry floor. A confirmed repair. Delightfully unambiguous.”':'“The doorway is secured. Engineering has the call. We are awaiting clearance, which is a different state from wishing very hard.”'],options:[{text:f.hazard==='fixed'?'Return to the manor':'Check engineering at the front desk',run:()=>f.hazard==='fixed'?closeModal():visit('desk')}]});
 }
