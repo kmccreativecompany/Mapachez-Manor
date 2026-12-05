@@ -7939,7 +7939,7 @@ renderGrowth();checkPins();
 
 /* ==== TALKING TREES v1: three little trees with faces in the Festival Garden ====
    Old Oakley (an oak with mossy eyebrows) shares guest-care tips, Willa (a dreamy willow by the
-   fountain) whispers hints about guests' stories and where keepsakes hide, and Little Pip (a sapling)
+   fountain) whispers hints about guests' stories and where keepsakes hide, and Little Sprig (a sapling)
    cheers you on. Walk close and a tree says something; tap it (or E) to hear the next thing.
    They blink, sway and watch you walk past, dress for the season and react to the weather.
    Outdoors only, because they live in the garden. Every word is written here ahead of time
@@ -7948,7 +7948,7 @@ renderGrowth();checkPins();
 const TREE_TEXT={
 en:{
   heard:'Tree talk heard: {n} of {total}',
-  names:{oak:'Old Oakley',willow:'Willa the willow',pip:'Little Pip'},
+  names:{oak:'Old Oakley',willow:'Willa the willow',pip:'Little Sprig'},
   tag:'a talking tree',
   hello:{oak:'Hmm? Oh, hello.',willow:'Psst… over here.',pip:'Hi hi hi!'},
   lines:{
@@ -7995,7 +7995,7 @@ en:{
 },
 es:{
   heard:'Charlas de árbol escuchadas: {n} de {total}',
-  names:{oak:'El viejo Oakley',willow:'Willa, el sauce',pip:'Pequeño Pip'},
+  names:{oak:'El viejo Oakley',willow:'Willa, el sauce',pip:'Pequeño Sprig'},
   tag:'un árbol que habla',
   hello:{oak:'¿Mm? Ah, hola.',willow:'Psst… por aquí.',pip:'¡Hola, hola, hola!'},
   lines:{
@@ -8130,7 +8130,7 @@ function drawTalkingTree(c,tr,now,calm,season,weather,player){
   if(weather==='rain'||weather==='storm')ellipse(c,-6,6,tr.id==='pip'?18:34,4,'rgba(150,190,200,.35)');
   if(tr.id==='pip'){
     const bark='#8a6240';rect(c,-4,-26,8,26,bark,3);
-    /* little branch arms that wave while Pip talks */
+    /* little branch arms that wave while Sprig talks */
     const wave=talking&&!calm?Math.sin(talkAge/120)*.5:0;c.strokeStyle=bark;c.lineWidth=3;c.lineCap='round';
     for(const s of [-1,1]){c.beginPath();c.moveTo(0,-14);const ax=s*15,ay=-22-(s>0?wave*8:0);c.quadraticCurveTo(s*8,-14,ax,ay);c.stroke();ellipse(c,ax+s*2,ay-2,4,2.6,PIP_LEAVES.summer[2]);}
     c.save();c.translate(0,-26);c.rotate(sway*1.4);
