@@ -12,6 +12,8 @@ The starting prototype is index.html, imported from the owner's saved October 24
 - Keep dialogue emotionally intelligent and funny without cruelty.
 - Keep keyboard, touch, readable text, and optional read-aloud accessibility in mind.
 
+- Check all established cast names before introducing or renaming characters. Avoid duplicate or confusingly similar first names, nicknames and surnames unless an intentional family relationship or narrative reason is documented. Keep existing stable character IDs, save keys and sprite recipes intact; update display names, localized dialogue and documentation consistently.
+
 ## Working rules
 - Read existing code and reproduce an issue before changing it.
 - Complete one bounded assigned task. Do not autonomously expand into a redesign or an endless backlog.
