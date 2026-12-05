@@ -6,7 +6,7 @@ Three little trees with faces live in the Yaupon Festival Garden. They are outdo
 | --- | --- | --- | --- |
 | Willa the willow | Top left, leaning over the fountain | Soft and dreamy, long lashes, a white lily | Hints about guests' untold stories, the lily mystery, notes under doors, rare keepsakes, Muffin's seasonal spot |
 | Old Oakley | Top right corner | Slow and wise, mossy eyebrows | Guest-care tips: names, calm voices, repeat the request, "here's what I can do", safety, privacy, follow-up |
-| Little Pip | Bottom path, left of the way back to the manor | Small, eager, encouraging | Gentle encouragement after mistakes, breathing, small progress |
+| Little Sprig | Bottom path, left of the way back to the manor | Small, eager, encouraging | Gentle encouragement after mistakes, breathing, small progress |
 
 ## How it plays
 
@@ -20,7 +20,7 @@ Three little trees with faces live in the Yaupon Festival Garden. They are outdo
 ## Little touches
 
 - They blink, sway softly and their eyes follow you as you walk past. With reduced motion on, they stand still.
-- Seasons: spring blossoms, summer cherries on Pip, autumn colours and acorns, winter snow with a scarf for Oakley and a knitted hat for Pip. Willa turns gold in autumn.
+- Seasons: spring blossoms, summer cherries on Sprig, autumn colours and acorns, winter snow with a scarf for Oakley and a knitted hat for Sprig. Willa turns gold in autumn.
 - Weather: rain makes them close their eyes happily, storms make them wide-eyed, fireflies circle them, petals and leaves drift down. Sometimes they mention the weather (rain, storm, snow, fireflies, petals, leaves).
 
 ## Rules for new lines
