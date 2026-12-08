@@ -13543,6 +13543,200 @@ const wingInteract=interact;interact=function(id){
 {const st=document.createElement('style');st.textContent='.wing-ask{margin:14px 0 4px}.wing-out{min-height:1.5em;margin:10px 0 0;font:italic 16px/1.5 Georgia,serif;color:#7a4a2e}.wing-out.right{color:#2f6a46}';document.head.append(st);}
 /* ==== end WING PLAN v1 ==== */
 
+/* ==== KMC-ADD FUN v2: real choices, a felt answer, and a desk break in quick shifts ==== */
+const F2ES=()=>profile.lang==='es';
+const f2=(en,es)=>F2ES()&&es?es:en;
+/* 1. No spoilers. Story scenes keep their Silver Key Standard until you have chosen; then it shows as the lesson you just met. */
+let f2Pending=null;
+function f2StandardHTML(id,kind){const k=SILVER_KEY[id];if(!k)return '';
+  return '<div class="sk-card f2-reveal '+kind+'"><span class="overline">'+esc(kind==='kept'?f2('✨ THE STANDARD YOU JUST KEPT','✨ EL ESTÁNDAR QUE CUMPLISTE'):f2('SILVER KEY STANDARD','ESTÁNDAR SILVER KEY'))+'</span><b>'+esc(k.title)+'</b>'+esc(k.text)+'</div>';}
+const f2Spoken=o=>/^[“"]/.test(String(o?.text||''));
+const f2Scene=scene;
+scene=function(opts={}){
+  const kept=f2Pending;f2Pending=null;
+  let o=opts;
+  if(Array.isArray(opts.options)&&opts.options.length>1){
+    const quiz=!!opts.standard||opts.options.some(f2Spoken);
+    if(quiz){
+      const std=opts.standard;
+      o={...opts,standard:undefined,options:opts.options.map(x=>({...x,detail:f2Spoken(x)?undefined:x.detail,run:function(){
+        f2Pending=std||null;const host=body.querySelector('.choices');
+        let r;try{r=x.run.apply(this,arguments);}finally{f2Pending=null;}
+        /* Still on the same card (a gentle miss): show the standard right under the coaching line. */
+        if(std&&modal.open&&host&&host.isConnected&&body.querySelector('.inline-error')&&!body.querySelector('.f2-reveal')){const err=body.querySelector('.inline-error');(err||host).insertAdjacentHTML('afterend',f2StandardHTML(std,'missed'));narrativeText=body.innerText;}
+        return r;}}))};
+    }
+  }
+  const r=f2Scene.call(this,o);
+  if(kept&&!body.querySelector('.f2-reveal')){const copy=body.querySelector('.scene-copy');if(copy){copy.insertAdjacentHTML('afterend',f2StandardHTML(kept,'kept'));
+    if(!joyCalm())requestAnimationFrame(()=>{const el=body.querySelector('.f2-reveal');if(el){const [x,y]=centerOf(el);burst(x,y,.6);}});f2Buzz('best');narrativeText=body.innerText;}}
+  return r;
+};
+/* Quick shift titles that gave the answer away get a plain title first; the real one appears with the result. */
+const F2_PLAIN={
+  'The profile is already telling you':['Her usual, again','Lo de siempre, otra vez'],
+  'Juniper hears the unsaid thing':['Juniper wants something to do','Juniper busca algo que hacer'],
+  'Maya catches the handoff gap':['Three notes, one guest','Tres notas, un huésped'],
+  'Harold waits before helping':['Harold in the lobby','Harold en el vestíbulo'],
+  'Evelyn sees the thing':['Evelyn and the tablecloth','Evelyn y el mantel'],
+  'Jasper remembers the dog':['Jasper at the door','Jasper en la puerta'],
+  'The last sentence matters':['Room 203 says goodnight','La 203 se despide'],
+  'No curiosity tax':['A curious question','Una pregunta curiosa'],
+  'Mochi needs special, not messy':['Mochi’s dinner','La cena de Mochi'],
+  'Animal guest care does not erase allergies':['A pet and an allergy','Una mascota y una alergia'],
+  'Pickle does not need a greeting committee':['Pickle arrives','Llega Pickle'],
+  'A room move touches more than one profile':['A room move','Un cambio de habitación'],
+  'Miso Vale is not secured yet':['Housekeeping and Miso','Limpieza y Miso'],
+  'The pickup that cannot drift':['Two jobs at 9:38 PM','Dos tareas a las 9:38 PM'],
+  'Seven digits short of a key':['Mr. Tanaka checks in','El Sr. Tanaka se registra'],
+  'The invisible name test':['The Calders arrive','Llegan los Calder']
+};
+const f2TitleOf={};
+GUEST_MOMENTS.forEach((m,k)=>{if(!F2_PLAIN[m.title])return;f2TitleOf[m.title]=m.title;const es=(typeof MOMENTS_ES!=='undefined'?MOMENTS_ES:[]).find(x=>x.en===m.title);if(es?.title)f2TitleOf[es.title]=m.title;});
+function f2HideTitle(){const h=$('modal-heading');if(!h||h.dataset.f2real)return;const en=f2TitleOf[h.textContent.trim()];if(!en)return;
+  h.dataset.f2real=h.textContent;const p=F2_PLAIN[en];h.textContent=f2(p[0],p[1]);narrativeText=body.innerText;}
+function f2ShowTitle(){const h=$('modal-heading');if(!h||!h.dataset.f2real)return;h.textContent=h.dataset.f2real;delete h.dataset.f2real;h.classList.add('f2-title-in');}
+/* 2. Feel the answer: a soft buzz, and the words you chose stay on screen, gold for best. */
+function f2Buzz(kind){if(joyCalm())return;try{navigator.vibrate?.(kind==='best'?[14,40,22]:kind==='ok'?10:0);}catch{}}
+let f2Said='';
+document.addEventListener('click',e=>{const b=e.target.closest?.('.choices .choice');if(b&&modal.contains(b))f2Said=(b.querySelector('b')||b).textContent.trim();},true);
+/* 3. A desk break: from the second quick shift on, every calm shift (no rush) gets one 10-second desk game. */
+const F2_KEY='mapachez_deskbreak_v1';
+let f2Desk={played:0,speedy:0,perfect:0};
+try{const v=JSON.parse(localStorage.getItem(F2_KEY)||'null');if(v&&typeof v==='object')f2Desk={played:Math.max(0,v.played|0),speedy:Math.max(0,v.speedy|0),perfect:Math.max(0,v.perfect|0)};}catch{}
+const f2Store=()=>{try{localStorage.setItem(F2_KEY,JSON.stringify(f2Desk));}catch{}};
+const F2_AT=3,F2_SECONDS=10;
+const F2_GUESTS=[['Amara Okonkwo','Fri'],['Mateo Ruiz','Sat'],['Hana Sato','Sun'],['Arjun Mehta','Thu'],['Sofia Rossi','Fri'],['Kofi Mensah','Mon'],['Elif Demir','Sat'],['Leilani Kahale','Sun'],['Lars Eriksen','Tue'],['Nia Johnson','Wed'],['Tomás Silva','Fri'],['Mei Chen','Sat']];
+const F2_DAYS={Mon:['Monday','lunes'],Tue:['Tuesday','martes'],Wed:['Wednesday','miércoles'],Thu:['Thursday','jueves'],Fri:['Friday','viernes'],Sat:['Saturday','sábado'],Sun:['Sunday','domingo']};
+const f2Day=d=>f2(F2_DAYS[d][0],F2_DAYS[d][1]);
+const f2Shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]];}return a;};
+const F2_GAMES={
+  key:{icon:'🔑',title:['Key cards','Llaves'],intro:['A guest is at the desk. Find them on the rooming list and tap the right key.','Un huésped está en el mostrador. Búscalo en la lista y toca la llave correcta.'],
+    why:['Match the name to the rooming list before you make a key. Write the room number on the key folder instead of saying it out loud in the lobby.','Compara el nombre con la lista antes de hacer la llave. Escribe el número en la carpeta de la llave en lugar de decirlo en voz alta en el vestíbulo.'],
+    round(){const ppl=f2Shuffle(F2_GUESTS).slice(0,3),rooms=f2Shuffle([201,202,203,204,205,206]).slice(0,3),g=Math.random()*3|0;
+      return {say:f2('“Good evening. I’m '+ppl[g][0]+', checking in.”','“Buenas noches. Soy '+ppl[g][0]+', vengo a registrarme.”'),
+        aside:'<div class="f2-list"><small>'+esc(f2('ROOMING LIST · STAFF ONLY','LISTA DE HABITACIONES · SOLO PERSONAL'))+'</small>'+ppl.map((p,k)=>'<span><b>'+esc(p[0])+'</b><i>'+rooms[k]+'</i></span>').join('')+'</div>',
+        opts:[201,202,203,204,205,206].map(n=>({html:'<span class="f2-key"><i></i>'+n+'</span>',ok:n===rooms[g]})),cls:'keys',
+        miss:f2('Check the list once more: find the name first, then the room.','Revisa la lista otra vez: primero el nombre, luego la habitación.')};}},
+  tag:{icon:'🧳',title:['Luggage tags','Etiquetas de equipaje'],intro:['The bellman needs a tag for each bag. Tap the one that is right.','El botones necesita una etiqueta para cada maleta. Toca la correcta.'],
+    why:['A tag shows the guest’s name and departure day, never the room number. A room number on a bag tells strangers where someone sleeps.','La etiqueta lleva el nombre y el día de salida, nunca el número de habitación. Un número en la maleta le dice a cualquiera dónde duerme alguien.'],
+    round(){const [name,day]=F2_GUESTS[Math.random()*F2_GUESTS.length|0],keys=Object.keys(F2_DAYS),other=keys[(keys.indexOf(day)+1+(Math.random()*5|0))%7],room=201+(Math.random()*6|0),first=name.split(' ')[0];
+      return {say:f2('“I’m '+name+'. We leave on '+f2Day(day)+'.”','“Soy '+name+'. Salimos el '+f2Day(day)+'.”'),aside:'',
+        opts:f2Shuffle([{html:'<span class="f2-tag"><b>'+esc(name)+'</b>'+esc(f2Day(day))+'</span>',ok:true},{html:'<span class="f2-tag"><b>'+esc(name)+'</b>'+esc(f2('Room','Hab.'))+' '+room+'</span>',ok:false},{html:'<span class="f2-tag"><b>'+esc(first)+'</b>'+esc(f2Day(other))+'</span>',ok:false}]),cls:'tags',
+        miss:f2('A tag needs the full name and the day they leave, and no room number.','La etiqueta lleva el nombre completo y el día de salida, sin número de habitación.')};}},
+  wake:{icon:'⏰',title:['Wake-up calls','Llamadas de despertador'],intro:['Guests ask for wake-up calls. Tap the clock that matches what they said.','Los huéspedes piden que los despierten. Toca el reloj que coincide.'],
+    why:['Repeat the time back with morning or evening, so you both agree: “Certainly. A wake-up call at 6:15 tomorrow morning.”','Repite la hora con mañana o tarde para que ambos estén de acuerdo: “Por supuesto. Le despertamos a las 6:15 de la mañana.”'],
+    round(){const pool=[['quarter past six','las seis y cuarto','6:15','6:50'],['half past five','las cinco y media','5:30','5:15'],['a quarter to seven','las siete menos cuarto','6:45','7:15'],['ten to eight','las ocho menos diez','7:50','8:10'],['seven o’clock sharp','las siete en punto','7:00','7:30'],['twenty past six','las seis y veinte','6:20','6:40']];
+      const [en,es,right,near]=pool[Math.random()*pool.length|0];const am=f2('AM','a. m.'),pm=f2('PM','p. m.');
+      return {say:f2('“Could I have a wake-up call at '+en+' tomorrow morning, please?”','“¿Me pueden despertar mañana a '+es+' de la mañana, por favor?”'),aside:'',
+        opts:f2Shuffle([{html:'<span class="f2-clock"><b>'+right+'</b>'+am+'</span>',ok:true},{html:'<span class="f2-clock"><b>'+near+'</b>'+am+'</span>',ok:false},{html:'<span class="f2-clock night"><b>'+right+'</b>'+pm+'</span>',ok:false}]),cls:'clocks',
+        miss:f2('Listen again: the exact minutes, and morning or evening.','Escucha otra vez: los minutos exactos, y si es de mañana o de tarde.')};}}
+};
+const F2_ORDER=['key','tag','wake'];
+let f2Run=null;
+function f2Due(){
+  if(!shift||shift.list.length<=F2_AT||shift.f2Done||shift.pos!==F2_AT)return false;
+  if(shift.fun?.rush)return false;
+  if((growth.shifts|0)<1)return false;
+  return true;
+}
+function f2OpenDesk(){
+  shift.f2Done=true;const id=F2_ORDER[f2Desk.played%F2_ORDER.length],g=F2_GAMES[id];
+  f2Run={id,round:0,first:0,start:0,tries:0,timer:0,done:false};
+  openModal('<div class="f2-desk"><div class="scene-head"><div class="f2-icon" aria-hidden="true">'+g.icon+'</div><div><span class="overline">'+esc(f2('DESK BREAK · ABOUT 10 SECONDS','PAUSA EN EL MOSTRADOR · UNOS 10 SEGUNDOS'))+'</span><h2 id="modal-heading">'+esc(f2(g.title[0],g.title[1]))+'</h2></div></div>'+
+    '<p class="f2-intro">🦝 '+esc(f2(g.intro[0],g.intro[1]))+'</p>'+
+    (fun.rush.relaxed?'':'<div class="f2-time" aria-hidden="true"><i></i></div>')+
+    '<div class="f2-dots" aria-hidden="true"><i></i><i></i><i></i></div><div class="f2-stage" aria-live="polite"></div></div>');
+  narrativeText=body.innerText;f2Round();
+}
+function f2Round(){
+  const g=F2_GAMES[f2Run.id],stage=body.querySelector('.f2-stage');if(!stage)return;
+  const r=g.round();f2Run.tries=0;
+  stage.innerHTML='<p class="f2-say">'+esc(r.say)+'</p>'+r.aside+'<p class="f2-hint" role="status"></p><div class="f2-opts '+r.cls+'"></div>';
+  const host=stage.querySelector('.f2-opts');
+  r.opts.forEach(o=>{const b=document.createElement('button');b.className='f2-opt';b.innerHTML=o.html;b.onclick=()=>f2Pick(b,o.ok,r.miss);host.append(b);});
+  body.querySelectorAll('.f2-dots i').forEach((d,k)=>d.className=k<f2Run.round?'done':k===f2Run.round?'now':'');
+  if(f2Run.round===0&&!f2Run.start){f2Run.start=performance.now();const bar=body.querySelector('.f2-time i');
+    if(bar){requestAnimationFrame(()=>{bar.style.transitionDuration=F2_SECONDS+'s';bar.style.width='0%';});}}
+  narrativeText=body.innerText;
+}
+function f2Pick(b,ok,miss){
+  if(!f2Run||f2Run.done)return;
+  const [x,y]=centerOf(b);
+  if(ok){
+    b.classList.add('right');body.querySelectorAll('.f2-opt').forEach(o=>o.disabled=true);
+    if(f2Run.tries===0)f2Run.first++;
+    burst(x,y,.7);joySound('coin',f2Run.round*2);f2Buzz('ok');
+    f2Run.round++;
+    setTimeout(()=>{if(!f2Run)return;if(f2Run.round>=3)f2Finish();else f2Round();},joyCalm()?150:520);
+  }else{
+    f2Run.tries++;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');b.disabled=true;joySound('boop');
+    const h=body.querySelector('.f2-hint');if(h)h.textContent='💡 '+miss;
+  }
+}
+function f2Finish(){
+  const run=f2Run;run.done=true;const secs=(performance.now()-run.start)/1000,g=F2_GAMES[run.id];
+  const speedy=!fun.rush.relaxed&&secs<=F2_SECONDS,perfect=run.first===3;
+  const tips=run.first+(speedy?1:0);
+  f2Desk.played++;if(speedy)f2Desk.speedy++;if(perfect)f2Desk.perfect++;f2Store();
+  const stage=body.querySelector('.f2-stage');if(!stage)return;
+  body.querySelectorAll('.f2-dots i').forEach(d=>d.className='done');
+  const bar=body.querySelector('.f2-time');if(bar)bar.hidden=true;
+  stage.innerHTML='<div class="f2-done"><p class="f2-big">'+(perfect?'✨ ':'🌱 ')+esc(perfect?f2('Three for three!','¡Tres de tres!'):f2('All done. Nicely handled.','Listo. Bien hecho.'))+'</p>'+
+    '<p class="f2-stats"><span>'+esc(run.first?f2('{n} of 3 right the first time','{n} de 3 a la primera').replace('{n}',run.first):f2('All three sorted','Las tres resueltas'))+'</span>'+(speedy?'<span class="f2-speedy">⚡ '+esc(f2('Speedy','Rapidísimo'))+' · '+secs.toFixed(1)+'s</span>':'')+'</p>'+
+    '<div class="sk-card"><span class="overline">'+esc(f2('WHY IT MATTERS','POR QUÉ IMPORTA'))+'</span><p>'+esc(f2(g.why[0],g.why[1]))+'</p></div>'+
+    '<div class="action-row"><button class="primary-button f2-back">'+esc(f2('Back to the guests →','Volver con los huéspedes →'))+'</button></div></div>';
+  const btn=stage.querySelector('.f2-back');btn.onclick=()=>{f2Run=null;openGuestMoment(shift.list[shift.pos],'shift');};
+  if(tips)hmsReward(stage.querySelector('.f2-big'),tips,0,{big:perfect,word:speedy?'⚡':''});
+  f2Buzz(perfect?'best':'ok');btn.focus({preventScroll:true});narrativeText=body.innerText;
+}
+const f2OpenGuestMoment=openGuestMoment;
+openGuestMoment=function(i,mode='world'){
+  if(mode==='shift'&&f2Due())return f2OpenDesk();
+  const r=f2OpenGuestMoment.apply(this,arguments);
+  f2Said='';f2HideTitle();
+  return r;
+};
+const f2ShowMomentResult=showMomentResult;
+showMomentResult=function(i,k,mode,host){
+  const said=f2Said||String(GUEST_MOMENTS[i]?.choices?.[k]?.[0]||'');f2Said='';
+  const r=f2ShowMomentResult.apply(this,arguments);
+  const box=body.querySelector('.gm-result');if(!box)return r;
+  const kind=box.classList.contains('best')?'best':box.classList.contains('ok')?'ok':'miss';
+  f2ShowTitle();
+  if(said&&!box.querySelector('.f2-said')){const verdict=box.querySelector('.gm-verdict');
+    const el='<p class="f2-said '+kind+'"><small>'+esc(f2('YOU SAID','DIJISTE'))+'</small>'+esc(said)+'</p>';
+    if(verdict)verdict.insertAdjacentHTML('afterend',el);else box.insertAdjacentHTML('afterbegin',el);}
+  f2Buzz(kind);
+  narrativeText=body.innerText;return r;
+};
+{const st=document.createElement('style');st.textContent=
+'.f2-reveal{animation:f2In .45s ease-out both}.f2-reveal.kept{border-color:#d9b45a;background:linear-gradient(135deg,#fff8e1,#fdf1cf);box-shadow:0 0 0 2px #f3dc9a inset}.f2-reveal.missed{margin-top:10px}'+
+'.f2-title-in{animation:f2In .5s ease-out both}'+
+'.f2-said{margin:8px 0 12px;padding:10px 14px;border-radius:14px;font:600 15px/1.45 system-ui,sans-serif;color:#24453a;background:#f6f1e3;border:1.5px solid #e2d6b4;animation:f2Pop .35s cubic-bezier(.3,1.6,.5,1) both}'+
+'.f2-said small{display:block;font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.14em;color:#9a7b3b;margin-bottom:2px}'+
+'.f2-said.best{background:linear-gradient(135deg,#fff6d6,#ffeaa8);border-color:#e0b44c;box-shadow:0 4px 14px rgba(224,180,76,.35)}.f2-said.ok{background:#eef7ee;border-color:#b9dcb9}.f2-said.miss{background:#f3effa;border-color:#d8cdef}'+
+'.f2-icon{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:radial-gradient(circle at 35% 30%,#fffaf0,#f1e3bd);border:2px solid #d9b45a;flex:none}'+
+'.f2-intro{margin:10px 0 8px;font:16px/1.45 Georgia,serif;color:#24453a}'+
+'.f2-time{height:8px;border-radius:8px;background:#efe6cf;overflow:hidden;margin:4px 0 10px}.f2-time i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#9fd3a8,#e9c868);border-radius:8px;transition:width linear}'+
+'.f2-dots{display:flex;gap:6px;margin:0 0 10px}.f2-dots i{width:26px;height:6px;border-radius:6px;background:#e7dfca}.f2-dots i.done{background:#5f9b72}.f2-dots i.now{background:#d9b45a}'+
+'.f2-say{margin:0 0 10px;padding:12px 14px;border-radius:16px 16px 16px 4px;background:#fff;border:1.5px solid #e2d6b4;font:italic 17px/1.45 Georgia,serif;color:#1f3d33;animation:f2In .3s ease-out both}'+
+'.f2-list{display:grid;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#1f4a3d;color:#f6efd9;font:14px/1.3 system-ui,sans-serif}.f2-list small{font-size:10px;letter-spacing:.14em;color:#cfe3c9}.f2-list span{display:flex;justify-content:space-between}.f2-list i{font-style:normal;color:#ffd98a;font-weight:700}'+
+'.f2-opts{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}'+
+'.f2-opt{min-height:64px;padding:8px 6px;border-radius:14px;border:2px solid #e2d6b4;background:#fffdf6;color:#1f3d33;font:600 15px/1.25 system-ui,sans-serif;cursor:pointer;transition:transform .12s,box-shadow .12s;touch-action:manipulation}'+
+'.f2-opt:active{transform:scale(.95)}.f2-opt:disabled{opacity:.55}.f2-opt.right{opacity:1;border-color:#5f9b72;background:#e9f6ea;box-shadow:0 0 0 4px rgba(95,155,114,.25);animation:f2Pop .3s ease-out}'+
+'.f2-opt.shake{animation:f2Shake .35s ease-in-out}'+
+'.f2-key{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 17px/1 Georgia,serif}.f2-key i{width:44px;height:28px;border-radius:5px;background:linear-gradient(135deg,#2f6a52,#1f4a3d);box-shadow:inset 0 -5px 0 #d9b45a}'+
+'.f2-tag{display:flex;flex-direction:column;gap:3px;align-items:center;font:13px/1.25 system-ui,sans-serif;position:relative;padding-top:18px}.f2-tag::before{content:"";position:absolute;top:-2px;width:10px;height:10px;border-radius:50%;border:2px solid #b08a3c}.f2-tag b{font:700 14px/1.2 Georgia,serif}'+
+'.f2-clock{display:flex;flex-direction:column;align-items:center;font:12px/1.2 system-ui,sans-serif;color:#7a6a3e}.f2-clock b{font:700 24px/1.1 Georgia,serif;color:#1f3d33}.f2-clock.night b{color:#3b3f7a}'+
+'.f2-opts.keys .f2-opt{min-height:74px}'+
+'.f2-hint{min-height:0;margin:0 0 8px;font:15px/1.4 system-ui,sans-serif;color:#7a4a2e}'+
+'.f2-done{animation:f2In .35s ease-out both}.f2-big{font:26px/1.2 Georgia,serif;color:#1f3d33;margin:6px 0}.f2-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;font:14px/1.3 system-ui,sans-serif;color:#4c5f56}.f2-stats span{padding:4px 10px;border-radius:20px;background:#f1ead6}.f2-stats .f2-speedy{background:#fff0b8;color:#6b4d00;font-weight:700}'+
+'@keyframes f2In{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes f2Pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:scale(1)}}@keyframes f2Shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}'+
+'@media(prefers-reduced-motion:reduce){.f2-reveal,.f2-title-in,.f2-said,.f2-opt,.f2-done,.f2-say{animation:none!important}.f2-time i{transition:none!important}}';
+document.head.append(st);}
+/* ==== end FUN v2 ==== */
+
 /* Opening a credential link (?cert=...) shows that certificate. Kept last, after every course registers. */
 {const d=certParse(location.search);if(d)setTimeout(()=>certView(d),0);}
 
