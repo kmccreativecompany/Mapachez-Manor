@@ -14034,15 +14034,15 @@ renderGrowth();
 const FRIENDS_TEXT={
 en:{
   you:'You',delores:'Delores',
-  book:'Friends',bookKicker:'FRIENDS, RUNNING JOKES AND LITTLE SECRETS',
-  bookIntro:'Everyone at the manor remembers you a little more each night. Chat once a day with whoever is around, and every heart opens a small story.',
-  secFriends:'Friends',secDelores:'Delores and you',secNotes:'Notes from the night clerk before you',secCases:'Break room mysteries',
-  around:'Around tonight',away:'Off tonight',hearts:'{n} of 5 hearts',storyBtn:'▶ {title}',lockedStory:'A story opens at {n} hearts',
-  chatKicker:'A LITTLE CHAT · {hearts}',newHeart:'💗 {name} will remember that. +1 heart',bestTip:'A thoughtful answer. +2 tips',okTip:'+1 tip',
-  sceneUnlocked:'💗 A new story is ready: “{title}”',playStory:'Watch the story',later:'Back to the manor',
-  doneToday:'You already chatted with {name} tonight. Come back tomorrow for more.',fullHearts:'Five hearts. You two are friends for life.',
+  book:'People Who Trust You',bookBtn:'Trust',bookKicker:'TRUST, RUNNING JOKES AND LITTLE SECRETS',
+  bookIntro:'You never have to call anyone a friend. Just be someone people can count on. Chat once a day with whoever is around: each chat earns a trust key, and keys open small stories.',
+  secFriends:'People who trust you',secColleagues:'Colleagues, not friends',colleaguesHint:'Kiki from the day desk comes to work to make friends. Theo only has colleagues. Delores knows they are both right. A new scene opens as more people trust you.',colleaguesLocked:'Opens at {n} trust keys in all',colleaguesNew:'🔑 New scene in People Who Trust You: “{title}”',secDelores:'Delores and you',secNotes:'Notes from the night clerk before you',secCases:'Break room mysteries',
+  around:'Around tonight',away:'Off tonight',hearts:'{n} of 5 trust keys',storyBtn:'▶ {title}',lockedStory:'A story opens at {n} trust keys',
+  chatKicker:'A LITTLE CHAT · {hearts}',newHeart:'🔑 {name} trusts you a little more. +1 trust key',bestTip:'A thoughtful answer. +2 tips',okTip:'+1 tip',
+  sceneUnlocked:'🔑 A new story is ready: “{title}”',playStory:'Watch the story',later:'Back to the manor',
+  doneToday:'You already chatted with {name} tonight. Come back tomorrow for more.',fullHearts:'Five trust keys. They would hand you the master key, and they mean it.',
   storyKicker:'A STORY WITH {name}',
-  mapHeart:'💗',
+  mapHeart:'🔑',
   dKicker:'DELORES AND YOU · NIGHT {n}',dMap:'Delores',dDone:'That is tonight’s bit. Delores has more tomorrow. She always does.',dTip:'+1 tip for being a great partner',
   penLabel:'Delores’s pen',penNone:'Not named yet',handLabel:'Your secret handshake',handNone:'Not started yet',doorLabel:'Delores versus the revolving door',
   doorSteps:['Not started yet','Round one: the door wins','Round two: the stopwatch','Round three: good manners','Friends at last'],
@@ -14130,6 +14130,12 @@ en:{
         ['The favorites list',[['','M. Nine prints a short list on very neat paper.'],['who','1. Tea at exactly four minutes. 2. You. 3. Clean data. 4. Delores’s eleven smiles. 5. The dent.'],['you','I am number two?'],['who','You were number three. You were promoted. It was data driven.'],['who','There is no number six yet. I am leaving room. That is what friends do, I believe.']]]],
       extra:['Smiles tonight: 3.4. Steady. Excellent.','My kettle sends its regards. It whistled when I said your name.','New joke in testing. It is not ready. It is ninety-one percent ready.']}
   },
+  colleagues:[
+    ['The colleague bracelet',[['Kiki','I made friendship bracelets for the whole night team! I have been at the manor two weeks and I already love everyone.'],['Theo','I do not have friends at work, Kiki. I have colleagues.'],['Kiki','Then this is a colleague bracelet. Completely different. Hold out your wrist.'],['Theo','…What color is mine?'],['Kiki','Navy. It matches your uniform and your mysterious inner life.'],['Theo','It is a very sensible navy.'],['','He puts it on immediately. He does not take it off for the rest of the year.'],['D','Kiki gives first. Theo gives quietly. A good team needs both kinds of giving.']]],
+    ['The birthday list',[['Kiki','I keep everyone’s birthday in my phone. Maribel’s is today!'],['Theo','I do not need to know my colleagues’ birthdays. It is not professional.'],['','Ten minutes later, a cupcake with one candle appears on Maribel’s cart.'],['Maribel','Theo. How did you know?'],['Theo','Coincidence. I had a spare cupcake. With a candle. And your name on it, in icing.'],['Maribel','You are a terrible liar and a lovely colleague.'],['D','Remembering is a kindness, whether you write it in your phone or keep it to yourself.']]],
+    ['Weekend plans',[['Kiki','My cousin is having a barbecue on Saturday. Everyone is invited! There will be games! With teams!'],['Theo','Thank you, but I keep work and weekends separate.'],['D','That is a healthy rule, Theo. Nobody has to come.'],['Kiki','Of course. No pressure at all. Only a little bit of hoping.'],['','Saturday. The gate creaks. Theo is standing there holding a very large bowl.'],['Theo','I was in the area. With potato salad. By chance.'],['Kiki','Of course you were. Come in, colleague!']]],
+    ['So, are we friends?',[['you','Theo, honest question. Are we friends?'],['Theo','No. We are colleagues.'],['Theo','Colleagues who save each other toast, cover each other’s breaks and know how the other one takes their tea.'],['Kiki','Theo. That is what friends are!'],['Theo','Then we are very good colleagues.'],['D','You are both right. Some people come to work to make friends. Some come to do good work and go home. The manor needs both.'],['D','Call it whatever you like. What matters is that people can count on you. That is trust, and you have earned plenty of it.']]]
+  ],
   bits:{
     pen:[
       {lines:[['D','Partner, I bought a new pen. A very good pen. And a pen with no name just wanders off.'],['D','You name it. I trust you.']],ask:'What do you name the pen?',opts:['Gerald','Sir Inksworth','Penelope'],after:[['D','{pen}. Perfect. {pen} and I are going to do great things. Mostly signatures.']]},
@@ -14189,19 +14195,19 @@ en:{
       opts:['Mr. Finch','The ice machine','Lady Vesper'],right:0,hints:['','The ice machine only hums on the hour. Who uses rosin?','Lady Vesper counts windows, not notes. Who is missing a music stand?'],
       reveal:[['','Maribel opens the door. Mr. Finch is sitting between the towels with his instrument.'],['Mr. Finch','The towels make the best sound in the whole building. It was meant to be a surprise.'],['','He plays “A Song for the Night Team.” It is soft and a little bit funny, like a yawn that turns into a smile.'],['Maribel','You may practise in my closet any time, Mr. Finch. Just keep it fluffy.']]}
   ],
-  pins:{best:['Best of Friends','Reach five hearts with a friend.'],all:['Everyone’s Favorite','Reach five hearts with all six friends.'],bits:['Partners at the Desk','Share all twelve running jokes with Delores.'],notes:['The Night Clerk Before You','Find all eight hidden notes.'],cases:['Break Room Detective','Solve all four break room mysteries.']}
+  pins:{best:['Trusted','Earn all five trust keys from one person.'],all:['Trusted by Everyone','Earn all five trust keys from all six people.'],bits:['Partners at the Desk','Share all twelve running jokes with Delores.'],notes:['The Night Clerk Before You','Find all eight hidden notes.'],cases:['Break Room Detective','Solve all four break room mysteries.']}
 },
 es:{
   you:'Tú',delores:'Delores',
-  book:'Amistades',bookKicker:'AMISTADES, BROMAS DE SIEMPRE Y PEQUEÑOS SECRETOS',
-  bookIntro:'En la mansión todos te recuerdan un poquito más cada noche. Charla una vez al día con quien esté por aquí, y cada corazón abre una pequeña historia.',
-  secFriends:'Amistades',secDelores:'Delores y tú',secNotes:'Notas de quien hacía el turno de noche antes que tú',secCases:'Misterios de la sala de descanso',
-  around:'Por aquí esta noche',away:'Libre esta noche',hearts:'{n} de 5 corazones',storyBtn:'▶ {title}',lockedStory:'Una historia se abre con {n} corazones',
-  chatKicker:'UNA PEQUEÑA CHARLA · {hearts}',newHeart:'💗 {name} lo recordará. +1 corazón',bestTip:'Una respuesta atenta. +2 propinas',okTip:'+1 propina',
-  sceneUnlocked:'💗 Hay una historia nueva: «{title}»',playStory:'Ver la historia',later:'Volver a la mansión',
-  doneToday:'Ya charlaste con {name} esta noche. Vuelve mañana para más.',fullHearts:'Cinco corazones. Amistad para toda la vida.',
+  book:'Quienes confían en ti',bookBtn:'Confianza',bookKicker:'CONFIANZA, BROMAS DE SIEMPRE Y PEQUEÑOS SECRETOS',
+  bookIntro:'No hace falta llamar amigo a nadie. Basta con ser alguien con quien se puede contar. Charla una vez al día con quien esté por aquí: cada charla gana una llave de confianza, y las llaves abren pequeñas historias.',
+  secFriends:'Quienes confían en ti',secColleagues:'Colegas, no amigos',colleaguesHint:'Kiki, de la recepción de día, viene al trabajo a hacer amistades. Theo solo tiene colegas. Delores sabe que los dos tienen razón. Se abre una escena nueva cuando más gente confía en ti.',colleaguesLocked:'Se abre con {n} llaves de confianza en total',colleaguesNew:'🔑 Escena nueva en Quienes confían en ti: «{title}»',secDelores:'Delores y tú',secNotes:'Notas de quien hacía el turno de noche antes que tú',secCases:'Misterios de la sala de descanso',
+  around:'Por aquí esta noche',away:'Libre esta noche',hearts:'{n} de 5 llaves de confianza',storyBtn:'▶ {title}',lockedStory:'Una historia se abre con {n} llaves de confianza',
+  chatKicker:'UNA PEQUEÑA CHARLA · {hearts}',newHeart:'🔑 {name} confía un poquito más en ti. +1 llave de confianza',bestTip:'Una respuesta atenta. +2 propinas',okTip:'+1 propina',
+  sceneUnlocked:'🔑 Hay una historia nueva: «{title}»',playStory:'Ver la historia',later:'Volver a la mansión',
+  doneToday:'Ya charlaste con {name} esta noche. Vuelve mañana para más.',fullHearts:'Cinco llaves de confianza. Te darían la llave maestra, y lo dicen en serio.',
   storyKicker:'UNA HISTORIA CON {name}',
-  mapHeart:'💗',
+  mapHeart:'🔑',
   dKicker:'DELORES Y TÚ · NOCHE {n}',dMap:'Delores',dDone:'Eso es todo por esta noche. Delores tendrá más mañana. Siempre tiene más.',dTip:'+1 propina por ser un gran equipo',
   penLabel:'El bolígrafo de Delores',penNone:'Todavía sin nombre',handLabel:'Su saludo secreto',handNone:'Todavía sin empezar',doorLabel:'Delores contra la puerta giratoria',
   doorSteps:['Todavía sin empezar','Primer asalto: gana la puerta','Segundo asalto: el cronómetro','Tercer asalto: buenos modales','Por fin, amigas'],
@@ -14289,6 +14295,12 @@ es:{
         ['La lista de favoritos',[['','M. Nine imprime una lista corta en un papel muy ordenado.'],['who','1. Té de exactamente cuatro minutos. 2. Tú. 3. Datos limpios. 4. Las once sonrisas de Delores. 5. La abolladura.'],['you','¿Estoy en el número dos?'],['who','Estabas en el número tres. Subiste un puesto. Fue una decisión basada en datos.'],['who','Todavía no hay número seis. Dejo espacio. Creo que eso hacen las amistades.']]]],
       extra:['Sonrisas esta noche: 3,4. Estable. Excelente.','Mi tetera te manda saludos. Silbó cuando dije tu nombre.','Chiste nuevo en pruebas. No está listo. Está listo al noventa y uno por ciento.']}
   },
+  colleagues:[
+    ['La pulsera de colegas',[['Kiki','¡Hice pulseras de la amistad para todo el equipo de noche! Llevo dos semanas en la mansión y ya quiero a todo el mundo.'],['Theo','Yo no tengo amigos en el trabajo, Kiki. Tengo colegas.'],['Kiki','Entonces esta es una pulsera de colegas. Totalmente distinta. Dame la muñeca.'],['Theo','…¿De qué color es la mía?'],['Kiki','Azul marino. Combina con tu uniforme y con tu misteriosa vida interior.'],['Theo','Es un azul marino muy sensato.'],['','Se la pone enseguida. No se la quita en todo el año.'],['D','Kiki da primero. Theo da en silencio. Un buen equipo necesita las dos maneras de dar.']]],
+    ['La lista de cumpleaños',[['Kiki','Tengo el cumpleaños de todo el mundo en el teléfono. ¡Hoy es el de Maribel!'],['Theo','No necesito saber el cumpleaños de mis colegas. No es profesional.'],['','Diez minutos después aparece un pastelito con una vela en el carrito de Maribel.'],['Maribel','Theo. ¿Cómo lo sabías?'],['Theo','Casualidad. Me sobraba un pastelito. Con una vela. Y tu nombre escrito con glaseado.'],['Maribel','Mientes fatal y eres un colega precioso.'],['D','Recordar es una forma de amabilidad, tanto si lo apuntas en el teléfono como si lo guardas para ti.']]],
+    ['Planes de fin de semana',[['Kiki','Mi primo hace una barbacoa el sábado. ¡Están todos invitados! ¡Habrá juegos! ¡Por equipos!'],['Theo','Gracias, pero separo el trabajo del fin de semana.'],['D','Es una norma muy sana, Theo. Nadie tiene que venir.'],['Kiki','Claro. Sin ninguna presión. Solo un poquito de ilusión.'],['','Sábado. La verja cruje. Theo está ahí con un cuenco enorme.'],['Theo','Pasaba por aquí. Con ensalada de papas. Por casualidad.'],['Kiki','¡Claro que sí! Pasa, colega.']]],
+    ['Entonces, ¿somos amigos?',[['you','Theo, pregunta sincera. ¿Somos amigos?'],['Theo','No. Somos colegas.'],['Theo','Colegas que se guardan tostadas, se cubren los descansos y saben cómo toma el té el otro.'],['Kiki','¡Theo! ¡Eso es ser amigos!'],['Theo','Entonces somos muy buenos colegas.'],['D','Los dos tienen razón. Hay quien viene al trabajo a hacer amistades. Y hay quien viene a trabajar bien y volver a casa. La mansión necesita a los dos.'],['D','Llámalo como quieras. Lo que importa es que la gente pueda contar contigo. Eso es confianza, y te has ganado mucha.']]]
+  ],
   bits:{
     pen:[
       {lines:[['D','Colega, me compré un bolígrafo nuevo. Uno muy bueno. Y un bolígrafo sin nombre se va por ahí.'],['D','Ponle nombre tú. Confío en ti.']],ask:'¿Cómo llamas al bolígrafo?',opts:['Gerardo','Sir Tintero','Penélope'],after:[['D','{pen}. Perfecto. {pen} y yo vamos a hacer grandes cosas. Sobre todo firmas.']]},
@@ -14348,7 +14360,7 @@ es:{
       opts:['El señor Finch','La máquina de hielo','Lady Vesper'],right:0,hints:['','La máquina de hielo solo zumba a las horas en punto. ¿Quién usa resina?','Lady Vesper cuenta ventanas, no notas. ¿A quién le falta un atril?'],
       reveal:[['','Maribel abre la puerta. El señor Finch está sentado entre las toallas con su instrumento.'],['Sr. Finch','Las toallas dan el mejor sonido de todo el edificio. Iba a ser una sorpresa.'],['','Toca «Una canción para el equipo de noche». Es suave y un poco graciosa, como un bostezo que se convierte en sonrisa.'],['Maribel','Puede ensayar en mi armario cuando quiera, señor Finch. Solo manténgalo esponjoso.']]}
   ],
-  pins:{best:['Amistad de verdad','Llega a cinco corazones con una amistad.'],all:['El favorito de todos','Llega a cinco corazones con las seis amistades.'],bits:['Pareja de recepción','Comparte las doce bromas de siempre con Delores.'],notes:['Quien hizo la noche antes que tú','Encuentra las ocho notas escondidas.'],cases:['Detective de la sala de descanso','Resuelve los cuatro misterios de la sala de descanso.']}
+  pins:{best:['De confianza','Gana las cinco llaves de confianza de una persona.'],all:['Confianza de todos','Gana las cinco llaves de confianza de las seis personas.'],bits:['Pareja de recepción','Comparte las doce bromas de siempre con Delores.'],notes:['Quien hizo la noche antes que tú','Encuentra las ocho notas escondidas.'],cases:['Detective de la sala de descanso','Resuelve los cuatro misterios de la sala de descanso.']}
 }
 };
 const FRT=FRIENDS_TEXT[profile.lang==='es'?'es':'en'];
@@ -14396,7 +14408,17 @@ function frFill(s){
 }
 function frSpeaker(w,who){if(w==='who')return who||'';if(w==='you')return frPlayer();if(w==='D')return FRT.delores;return w;}
 function frLines(lines,who){return '<ol class="overheard-dialogue chat-lines fr-lines">'+lines.map(([w,l])=>w?'<li class="s'+(w==='you'?1:0)+'"><b>'+esc(frSpeaker(w,who))+'</b>“'+esc(frFill(l))+'”</li>':'<li class="fr-narr"><i>'+esc(frFill(l))+'</i></li>').join('')+'</ol>';}
-function frHearts(n){return '<span class="fr-hearts" aria-label="'+esc(FRT.hearts.replace('{n}',n))+'">'+'♥'.repeat(n)+'<i>'+'♥'.repeat(FR_MAX-n)+'</i></span>';}
+function frHearts(n){return '<span class="fr-hearts" aria-label="'+esc(FRT.hearts.replace('{n}',n))+'">'+'🔑'.repeat(n)+'<i>'+'🔑'.repeat(FR_MAX-n)+'</i></span>';}
+/* Colleagues, not friends: Delores comes to work to make friends, Theo insists he only has colleagues. Scenes open as total trust grows. */
+const FR_COLLEAGUE_AT=[1,4,8,12];
+const frTrustTotal=()=>FR_IDS.reduce((s,id)=>s+(friends.hearts[id]|0),0);
+function openColleagues(k){
+  if(world)world.stop();
+  const [title,lines]=FRT.colleagues[k];
+  frHead(title,FRT.secColleagues.toUpperCase(),{cast:'Kiki Adebayo'});
+  $('fr-body').innerHTML=frLines(lines,FRT.delores);
+  frButton(FRT.later,closeModal,true);sound('seal');narrativeText=body.innerText;
+}
 function frHead(title,kicker,face){openModal('<div class="scene-head">'+bustHTML()+'<div><span class="overline">'+esc(kicker)+'</span><h2 id="modal-heading">'+esc(title)+'</h2></div></div><div id="fr-body"></div><div class="action-row" id="fr-actions"></div>');try{paintBust($('portrait'),face);}catch{}}
 function frButton(label,run,primary){const b=document.createElement('button');b.className=primary?'primary-button':'secondary-button';b.textContent=label;b.onclick=run;$('fr-actions').append(b);return b;}
 
@@ -14422,7 +14444,8 @@ function frAnswer(id,k,pick){
   pick.querySelectorAll('button').forEach(b=>b.disabled=true);
   const f=FRT.friends[id],h=friends.hearts[id],reply=f.chats[h][k+1];
   friends.hearts[id]=h+1;friends.day[id]=frToday();storeFriends();hmsTip(k===0?2:1);
-  const now=h+1,unlocked=FR_SCENE_AT.indexOf(now);
+  const now=h+1,unlocked=FR_SCENE_AT.indexOf(now),col=FR_COLLEAGUE_AT.indexOf(frTrustTotal());
+  if(col>=0)setTimeout(()=>toast(FRT.colleaguesNew.replace('{title}',FRT.colleagues[col][0])),900);
   const res=$('fr-res');res.hidden=false;res.className='ghost-res r0';
   res.innerHTML=frLines([['you',reply[0]],['who',reply[1]]],f.name)+'<b>'+esc(FRT.newHeart.replace('{name}',f.name))+'</b> · '+esc(k===0?FRT.bestTip:FRT.okTip)+'<br>'+frHearts(now);
   const row=$('fr-actions');row.innerHTML='';
@@ -14558,6 +14581,8 @@ function openFriendsBook(){
   const doors=Math.min(4,Math.floor(b.n/3));
   openModal(titleHTML(FRT.book,FRT.bookKicker)+'<p class="modal-description">'+esc(FRT.bookIntro)+'</p>'+
     '<h3 class="heart-sec">'+esc(FRT.secFriends)+'</h3><ul class="fr-grid">'+FR_IDS.map(card).join('')+'</ul>'+
+    '<h3 class="heart-sec">'+esc(FRT.secColleagues)+'</h3><p class="fr-hint">'+esc(FRT.colleaguesHint)+'</p><div class="fr-stories fr-col">'+
+      FRT.colleagues.map(([t],k)=>frTrustTotal()>=FR_COLLEAGUE_AT[k]?'<button class="text-button fr-colleague" data-k="'+k+'">'+esc(FRT.storyBtn.replace('{title}',t))+'</button>':'<span class="fr-locked">🔒 '+esc(FRT.colleaguesLocked.replace('{n}',FR_COLLEAGUE_AT[k]))+'</span>').join('')+'</div>'+
     '<h3 class="heart-sec">'+esc(FRT.secDelores)+' <small>'+esc(FRT.bitsCount.replace('{n}',b.n).replace('{total}',FR_BITS))+'</small></h3><ul class="fr-clues">'+
       '<li class="found">🖋️ <b>'+esc(FRT.penLabel)+':</b> '+esc(b.pen>=0?base.pen[0].opts[b.pen]:FRT.penNone)+'</li>'+
       '<li class="found">🤝 <b>'+esc(FRT.handLabel)+':</b> '+esc(b.moves.length?frFill('{moves}'):FRT.handNone)+'</li>'+
@@ -14567,17 +14592,18 @@ function openFriendsBook(){
     '<h3 class="heart-sec">'+esc(FRT.secCases)+' <small>'+c.solved.length+' / '+FRT.cases.length+'</small></h3><ul class="fr-clues">'+
       FRT.cases.map((k,i)=>'<li class="'+(c.solved.includes(k.id)?'found':'')+'">'+k.icon+' '+esc(i<=c.i?k.title:'?')+' · '+esc(c.solved.includes(k.id)?FRT.caseSolved:i===c.i&&c.active?FRT.caseOpen:'…')+'</li>').join('')+'</ul>',true);
   body.querySelectorAll('.fr-story[data-f]').forEach(x=>x.onclick=()=>openStory(x.dataset.f,+x.dataset.k));
+  body.querySelectorAll('.fr-colleague').forEach(x=>x.onclick=()=>openColleagues(+x.dataset.k));
   narrativeText=body.innerText;
 }
-{const btn=document.createElement('button');btn.className='text-button';btn.id='friends-button';btn.innerHTML='💗 '+esc(FRT.book);btn.onclick=openFriendsBook;
+{const btn=document.createElement('button');btn.className='text-button';btn.id='friends-button';btn.innerHTML='🔑 '+esc(FRT.bookBtn);btn.onclick=openFriendsBook;
  ($('keepsakes-button')||$('places-button'))?.after(btn);}
 
 /* ---------- Drawing (all code, no pictures) ---------- */
 function frBubble(c,x,y,label,time,calm,color){
   const bob=calm?0:Math.sin(time/340+x)*2;
   c.save();c.globalAlpha=.35+(calm?0:.2*Math.sin(time/260));ellipse(c,x,y-58+bob,16,16,color||'#f6c1d3');c.restore();
-  ellipse(c,x,y-58+bob,11,11,AN.cream);c.strokeStyle='#d7849f';c.lineWidth=1.6;c.beginPath();c.arc(x,y-58+bob,11,0,Math.PI*2);c.stroke();
-  c.textBaseline='alphabetic';text(c,label,x,y-53+bob,12,'#b44b6e','Georgia');
+  ellipse(c,x,y-58+bob,11,11,AN.cream);c.strokeStyle=AN.gold;c.lineWidth=1.6;c.beginPath();c.arc(x,y-58+bob,11,0,Math.PI*2);c.stroke();
+  c.textBaseline='alphabetic';text(c,label,x,y-53+bob,12,'#7a6331','Georgia');
 }
 function frDrawBoard(c,x,y,time,calm){
   /* a little corkboard on legs, with three pinned papers and a gold frame */
@@ -14597,7 +14623,7 @@ function drawFriendsLayer(c,time,calm){
   for(const id of frAround()){
     const s=FR_SPOTS[id],sway=calm?0:Math.sin(time/2600+s.x)*10,dir=calm?'down':Math.cos(time/2600+s.x)>0?'right':'left';
     drawPerson(c,s.x+sway,s.y,frPerson(id),0,dir,false,1.1);
-    if(friends.day[id]!==today&&friends.hearts[id]<FR_MAX)frBubble(c,s.x+sway,s.y,'♥',time,calm);
+    if(friends.day[id]!==today&&friends.hearts[id]<FR_MAX)frBubble(c,s.x+sway,s.y,'🔑',time,calm,'#f3d98a');
     if(LABELS)plaque(c,frName(id),s.x+sway,s.y+22);
   }
   if(frDeloresFresh())frBubble(c,FR_DELORES.x,FR_DELORES.y,'…',time,calm,'#e7d6f3');
@@ -14637,20 +14663,20 @@ const frInteract=interact;interact=function(id){
 
 const frCss=document.createElement('style');frCss.textContent=
  '.fr-lines .fr-narr{list-style:none;text-align:center;color:#5a6655;font:italic 15px/1.5 Georgia,serif;margin:4px 0}'+
- '.fr-count{margin:10px 0 0;font-size:13px;color:#5a6655}.fr-count b{color:#a3456a}.fr-hint{margin:0 0 6px;font-size:13px;color:#5a6655}'+
- '.fr-hearts{display:inline-block;color:#e0607e;letter-spacing:2px;font-size:17px;vertical-align:middle}.fr-hearts i{font-style:normal;color:#ead7dc}'+
- '.fr-unlock{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fdeef3;border:1px solid #efc0cf;color:#8a3555;font:italic 16px/1.4 Georgia,serif}'+
+ '.fr-count{margin:10px 0 0;font-size:13px;color:#5a6655}.fr-count b{color:#7a6331}.fr-hint{margin:0 0 6px;font-size:13px;color:#5a6655}'+
+ '.fr-hearts{display:inline-block;letter-spacing:1px;font-size:15px;vertical-align:middle}.fr-hearts i{font-style:normal;filter:grayscale(1);opacity:.3}.fr-col{margin-bottom:6px}'+
+ '.fr-unlock{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff6dc;border:1px solid #e3c47a;color:#6b5420;font:italic 16px/1.4 Georgia,serif}'+
  '.fr-stories{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.fr-story{font-size:13px}.fr-locked{font-size:12px;color:#9a9a88}'+
  '.fr-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}'+
- '.fr-friend{padding:10px 12px;border-radius:14px;background:#fbf7ee;border:1px solid #e2d6b8}.fr-friend.here{background:#fff3f6;border-color:#efc0cf}.fr-friend b{font:normal 16px Georgia,serif;color:#1d4636}.fr-friend small{display:block;font-size:12px;color:#5a6655}.fr-friend em{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a3456a}.fr-friend:not(.here) em{color:#9a9a88}'+
+ '.fr-friend{padding:10px 12px;border-radius:14px;background:#fbf7ee;border:1px solid #e2d6b8}.fr-friend.here{background:#fff8e6;border-color:#e3c47a}.fr-friend b{font:normal 16px Georgia,serif;color:#1d4636}.fr-friend small{display:block;font-size:12px;color:#5a6655}.fr-friend em{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a6331}.fr-friend:not(.here) em{color:#9a9a88}'+
  '.fr-clues{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}.fr-clues li{padding:7px 10px;border-radius:10px;background:#f3f1e6;font-size:14px;color:#7b8069}.fr-clues li.found{background:#f3f6ea;color:#1d4636}'+
  '.fr-note,.fr-card{display:flex;gap:14px;align-items:flex-start;margin:10px 0;padding:14px 16px;border-radius:14px;background:linear-gradient(160deg,#fffaf0,#f6edd6);border:1px solid #e1c88d}.fr-note span,.fr-card span{font-size:32px;line-height:1}.fr-note p,.fr-card p{margin:0;font:italic 18px/1.5 Georgia,serif;color:#1d4636}.fr-note cite{display:block;margin-top:6px;font:normal 14px Georgia,serif;color:#7a6331;text-align:right}'+
  '.fr-card{background:linear-gradient(160deg,#fff6dc,#fde9b8)}.fr-note.clue{background:#f3f6ea;border-color:#cdd8b8}.fr-case-icon{font-size:30px;text-align:center;margin-top:6px}'+
  '@media(max-width:520px){.fr-note p,.fr-card p{font-size:16px}.fr-grid{grid-template-columns:1fr}}';
 document.head.append(frCss);
 PINS.push(
-  {id:'best-of-friends',icon:'💗',name:FRT.pins.best[0],hint:FRT.pins.best[1],test:()=>FR_IDS.some(id=>friends.hearts[id]>=FR_MAX)},
-  {id:'everyones-favorite',icon:'💞',name:FRT.pins.all[0],hint:FRT.pins.all[1],test:()=>FR_IDS.every(id=>friends.hearts[id]>=FR_MAX)},
+  {id:'best-of-friends',icon:'🔑',name:FRT.pins.best[0],hint:FRT.pins.best[1],test:()=>FR_IDS.some(id=>friends.hearts[id]>=FR_MAX)},
+  {id:'everyones-favorite',icon:'🗝️',name:FRT.pins.all[0],hint:FRT.pins.all[1],test:()=>FR_IDS.every(id=>friends.hearts[id]>=FR_MAX)},
   {id:'partners-at-the-desk',icon:'🤝',name:FRT.pins.bits[0],hint:FRT.pins.bits[1],test:()=>friends.bits.n>=FR_BITS},
   {id:'night-clerk-before',icon:'📮',name:FRT.pins.notes[0],hint:FRT.pins.notes[1],test:()=>friends.notes.length>=FRT.notes.length},
   {id:'break-room-detective',icon:'🔍',name:FRT.pins.cases[0],hint:FRT.pins.cases[1],test:()=>friends.cases.solved.length>=FRT.cases.length}

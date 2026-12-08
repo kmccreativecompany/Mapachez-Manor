@@ -107,15 +107,31 @@ class Friends(base.Growth):
         self.assertIn('best-of-friends', self.F()['pins'])
         self.new_day(9)
         self.ev("frTest.go('fr-f-vesper')")
-        self.assertIn('friends for life', self.ev('frTest.body()'))
+        self.assertIn('master key', self.ev('frTest.body()'))
         self.assertEqual(self.page.locator('#modal-body .choice').count(), 0)
         self.ev('frTest.close()')
         self.ev('frTest.book()')
         self.assertEqual(self.page.locator('#modal-body .fr-story[data-f="vesper"]').count(), 3)
         self.page.locator('#modal-body .fr-story[data-f="vesper"]').nth(2).click()
         self.assertIn('The seventh window', self.page.locator('#modal-heading').inner_text())
+        self.ev('frTest.close()')
+        self.ev('frTest.book()')
+        self.assertEqual(self.page.locator('#modal-body .fr-colleague').count(), 2, 'Colleague scenes open at 1 and 4 trust keys')
+        self.page.locator('#modal-body .fr-colleague').first.click()
+        self.assertIn('colleague bracelet', self.ev('frTest.body()'))
         self.page.reload()
-        self.assertEqual(self.F()['friends']['hearts']['vesper'], 5, 'Hearts are saved')
+        self.assertEqual(self.F()['friends']['hearts']['vesper'], 5, 'Trust is saved')
+
+    def test_08_named_for_trust_not_friendship(self):
+        self.enter()
+        self.assertIn('Trust', self.page.locator('#friends-button').inner_text())
+        en, es = self.F()['text']['en'], self.F()['text']['es']
+        self.assertEqual(en['book'], 'People Who Trust You')
+        for key in ('book', 'bookBtn', 'secFriends', 'hearts', 'newHeart', 'fullHearts', 'lockedStory'):
+            self.assertNotIn('friend', en[key].lower(), key)
+            self.assertNotIn('amist', es[key].lower(), key)
+        self.assertEqual(len(en['colleagues']), 4)
+        self.assertEqual(len(es['colleagues']), 4)
 
     def test_04_delores_has_one_running_joke_a_night_and_remembers_your_picks(self):
         self.enter()
