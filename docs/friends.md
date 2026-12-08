@@ -44,4 +44,4 @@ Pins: Trusted, Trusted by Everyone, Partners at the Desk, The Night Clerk Before
 - Tests: `tests/test_friends.py`.
 
 ## Colleagues, not friends
-Four short sitcom scenes in the trust book, opening at 1, 4, 8 and 12 trust keys in all. Delores comes to work to make friends; Theo insists he only has colleagues, then quietly shows up for everyone anyway (the colleague bracelet, the birthday cupcake, the potato salad "by chance", and "so, are we friends?"). Both ways are treated kindly: some people say the word, some people just keep showing up.
+Four short sitcom scenes in the trust book, opening at 1, 4, 8 and 12 trust keys in all. Kiki Adebayo (day desk, two weeks in) comes to work to make friends; Theo insists he only has colleagues, then quietly shows up for everyone anyway; Delores is the wise guide who says both ways are right (the colleague bracelet, the birthday cupcake, the potato salad "by chance", and "so, are we friends?"). Both ways are treated kindly: some people say the word, some people just keep showing up.
