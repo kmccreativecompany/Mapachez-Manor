@@ -21,6 +21,10 @@ The world and training remain playable from one offline HTML file.
 See [integration notes](docs/silver-key-integration.md) for saves, source files,
 and browser regression checks.
 
+## Procedural guests and family origins
+
+Unscripted guests now receive deterministic combinations of body textures, eye counts, hair, ears, wings, tails and other features. Biological relatives can share a species origin through an explicit `familyId` and `familyRole: 'biological'`. Adopted relatives, partners, stepfamily and pets are not forced to share that origin. Ghost or robot spouses can be given the same internal origin through `heritageId`, without losing their distinctive appearance. These internal identifiers are not shown to players, and the existing fixed cast stays intact. See [NPC families and forms](docs/npc-families-and-forms.md).
+
 ## Mix-and-match character creator
 
 **Refined studio layout:** a larger, persistent character preview accompanies five tabs (Body, Hair, Face, Features, Mobility). 1A to 4C hair types now have distinct pixel previews, and existing options remain available in their new categories.
