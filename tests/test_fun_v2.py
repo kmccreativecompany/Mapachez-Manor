@@ -14,7 +14,7 @@ INSPECTOR = """
 Object.defineProperty(window,'f2Test',{get:()=>({
  moments:GUEST_MOMENTS,growth:structuredClone(growth),tips:joy.tips,
  open:(title)=>openGuestMoment(GUEST_MOMENTS.findIndex(m=>m.title===title),'world'),
- quote:()=>quoteScene(),order:()=>orderScene(),brief:()=>act('brief')
+ quote:()=>quoteScene(),order:()=>orderScene(),brief:()=>act('brief'),desk:()=>desk()
 })});
 """
 base.TEST_HTML = base.TEST_HTML.replace('\n})();\n</script>', '\n' + INSPECTOR + '\n})();\n</script>')
@@ -151,8 +151,41 @@ class Spanish(FunV2):
         self.assertIn('a. m.', text)
 
 
+class StorySnags(FunV2):
+    def test_01_story_question_shows_its_first_answer_on_a_phone(self):
+        self.page.locator('#begin').click()
+        self.page.wait_for_selector('#growth-shift')
+        self.page.evaluate('window.f2Test.brief()')
+        self.page.evaluate('window.f2Test.order()')
+        self.page.wait_for_timeout(200)
+        fits = self.page.evaluate("""() => document.querySelector('#modal-body .choices .choice').getBoundingClientRect().bottom
+            <= document.getElementById('modal').getBoundingClientRect().bottom""")
+        self.assertTrue(fits, 'The first answer is visible without scrolling')
+        self.assertIn('two spoons', self.page.locator('#modal-body').inner_text(), 'Nothing is cut')
+
+    def test_02_desk_offers_the_record_the_next_step_promised(self):
+        self.page.locator('#begin').click()
+        self.page.wait_for_selector('#growth-shift')
+        self.page.evaluate('window.f2Test.brief()')
+        self.page.evaluate('window.f2Test.order()')
+        self.page.locator('#modal-body .choice', has_text='may I confirm').click()
+        self.page.locator('#modal-body .choice', has_text='twenty-five minutes').click()
+        self.assertIn('REVIEW ROOM 203', self.page.locator('#modal-body .next-step').inner_text().upper())
+        self.page.evaluate('window.f2Test.desk()')
+        self.page.locator('#modal-body .choice', has_text='Review Room 203’s record').click()
+        self.assertIn('Record the sesame allergy', self.page.locator('#modal-body').inner_text())
+
+
+class FairLengths(unittest.TestCase):
+    def test_01_always_tapping_the_longest_answer_is_no_better_than_chance(self):
+        import test_answers as fair
+        third = len(fair.MOMENTS) // 3 + 1
+        for name, texts in (('English', fair.ENGLISH), ('Spanish', fair.ESPANOL)):
+            self.assertLessEqual(fair.strategy_wins(texts, fair.LONGEST), third, name)
+
+
 for name in [n for n in dir(base.Growth) if n.startswith('test_')]:
-    for cls in (FunV2, NoSpoilers, DeskBreak, DeskTurns, FirstShift, Spanish):
+    for cls in (FunV2, NoSpoilers, DeskBreak, DeskTurns, FirstShift, Spanish, StorySnags):
         setattr(cls, name, None)
 
 if __name__ == '__main__':
