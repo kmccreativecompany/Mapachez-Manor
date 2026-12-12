@@ -25,7 +25,7 @@ Object.defineProperty(window,'growthTest',{get:()=>({
 """
 TEST_HTML = HTML.replace('\n})();\n</script>', '\n' + INSPECTOR + '\n})();\n</script>')
 BEST_CLICK = """() => {
-  const t = window.growthTest, title = document.getElementById('modal-heading').innerText;
+  const t = window.growthTest, head = document.getElementById('modal-heading'), title = head.dataset.f2real || head.innerText;
   const m = t.moments.find(x => x.title === title);
   const best = Math.max(...m.choices.map(c => c[1]));
   const text = m.choices.find(c => c[1] >= best)[0];
@@ -93,6 +93,20 @@ class Growth(unittest.TestCase):
 
     def next_button(self):
         self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
+        self.desk_break()
+
+    def desk_break(self):
+        # FUN v2: calm quick shifts (from the second one on) have one 10-second desk game before guest 4.
+        if not self.page.locator('#modal-body .f2-desk').count():
+            return
+        for _ in range(30):
+            if self.page.locator('#modal-body .f2-done').count():
+                break
+            opts = self.page.locator('#modal-body .f2-opt:not([disabled])')
+            if opts.count():
+                opts.first.click()
+            self.page.wait_for_timeout(80)
+        self.page.locator('#modal-body .f2-back').click()
 
     def test_01_perfect_quick_shift_from_title_fills_bars_and_awards_pins(self):
         self.assertEqual(len(self.page.evaluate('window.growthTest.moments')), 64)
