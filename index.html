@@ -13542,6 +13542,1147 @@ const wingInteract=interact;interact=function(id){
   return wingInteract.apply(this,arguments);};
 {const st=document.createElement('style');st.textContent='.wing-ask{margin:14px 0 4px}.wing-out{min-height:1.5em;margin:10px 0 0;font:italic 16px/1.5 Georgia,serif;color:#7a4a2e}.wing-out.right{color:#2f6a46}';document.head.append(st);}
 /* ==== end WING PLAN v1 ==== */
+/* ==== CAREER v1: a career climb from night clerk to front office manager, a guest of the day with
+   stamp-card rewards, and picture cards to share your cottage, certificates and new title ====
+   - Career: every finished shift (or five guests helped) counts. Seven titles, each with a short real-job
+     lesson, a promotion bonus in tips and a line from Delores. Never goes down.
+   - Guest of the day: one guest a day, picked by the date, with a surprise request. Helping them adds a
+     stamp to a seven-stamp card. Stamps never expire and days do not need to be in a row.
+   - Share cards: code-drawn pictures saved or shared from the device. Nothing is uploaded anywhere.
+   Saves: mapachez_career_v1, mapachez_daily_v1. Docs: docs/career.md. Tests: tests/test_career.py. */
+const CR_KEY='mapachez_career_v1',DY_KEY='mapachez_daily_v1';
+const CR_AT=[0,2,5,9,14,20,28],CR_BONUS=[0,5,8,12,16,20,30],DY_CARD=7,DY_TIPS=[3,3,8,3,12,3,5];
+const CR_TEXT={
+ en:{titles:['Night Clerk','Front Desk Agent','Senior Agent','Shift Lead','Night Auditor','Assistant Front Office Manager','Front Office Manager'],
+  jobs:['You keep the lobby calm overnight, answer the phone and help whoever walks in.',
+   'You greet arrivals, check guests in and out, and answer the phone with a smile they can hear.',
+   'You help new agents, sort out trickier bills and look after guests who need a little more care.',
+   'You plan the shift, decide who takes which task and write the notes the next team reads first.',
+   'You balance the day’s accounts after midnight, roll the date forward in the HMS and keep the night quiet.',
+   'You set the schedule, coach the team and step in when a guest asks for a manager.',
+   'You run the whole front office: the team, the standards and how every guest feels when they leave.'],
+  lines:['',
+   '“I had a name badge made for you. They spelled it right on the second try.”',
+   '“The new agents asked who they should follow. I pointed at you. Then I pointed at the coffee, which they also need.”',
+   '“You run the shift now. The clipboard is yours. Please give it back; it has sentimental value.”',
+   '“You balance the books at midnight now. Penny asked to sit beside you, purely for the numbers.”',
+   '“Your office is the little room behind the desk. It used to be the umbrella closet. The umbrellas have been very understanding.”',
+   '“Front Office Manager. I would give a speech, but I would cry, and Theo would bring me tissues on a silver tray.”'],
+  kick:'YOUR CAREER AT THE MANOR',ladderT:'Your career ladder',promoted:'Promoted!',bonus:'Promotion bonus: +{n} tips',
+  next1:'1 more shift to {title}',nextN:'{n} more shifts to {title}',top:'Top of the ladder',
+  count:'Every finished shift counts, and so does every five guests you help.',hi:'Delores: “Every shift moves you up. Nobody here climbs by stepping on anyone, only by helping.”',
+  newT:'New title!',now:'Now',youAre:'You are',share:'📸 Share my title',
+  pins:{badge:['Name Badge','Earn your first promotion.'],top:['Top of the Ladder','Become Front Office Manager.']}},
+ es:{titles:['Recepcionista de noche','Agente de recepción','Agente sénior','Líder de turno','Responsable de auditoría nocturna','Gerente asistente de recepción','Gerente de recepción'],
+  jobs:['Mantienes la calma en el vestíbulo por la noche, contestas el teléfono y ayudas a quien llegue.',
+   'Recibes a quienes llegan, haces entradas y salidas, y contestas el teléfono con una sonrisa que se nota.',
+   'Ayudas a los agentes nuevos, resuelves cuentas difíciles y cuidas a los huéspedes que necesitan un poco más.',
+   'Planeas el turno, decides quién hace cada tarea y escribes las notas que el siguiente equipo lee primero.',
+   'Cuadras las cuentas del día después de medianoche, cambias la fecha en el sistema y mantienes la noche tranquila.',
+   'Haces los horarios, entrenas al equipo y atiendes cuando un huésped pide hablar con la gerencia.',
+   'Diriges toda la recepción: el equipo, los estándares y cómo se siente cada huésped al irse.'],
+  lines:['',
+   '“Te mandé hacer una placa con tu nombre. Lo escribieron bien al segundo intento.”',
+   '“Los agentes nuevos preguntaron a quién seguir. Te señalé a ti. Luego señalé el café, que también necesitan.”',
+   '“Ahora diriges el turno. La tablilla es tuya. Devuélvemela, por favor; tiene valor sentimental.”',
+   '“Ahora cuadras las cuentas a medianoche. Penny pidió sentarse a tu lado, solo por los números.”',
+   '“Tu oficina es el cuartito detrás del mostrador. Antes era el armario de los paraguas. Los paraguas han sido muy comprensivos.”',
+   '“Gerente de recepción. Daría un discurso, pero lloraría, y Theo me traería pañuelos en una bandeja de plata.”'],
+  kick:'TU CARRERA EN LA MANSIÓN',ladderT:'Tu escalera profesional',promoted:'¡Ascenso!',bonus:'Bono por ascenso: +{n} propinas',
+  next1:'1 turno más para {title}',nextN:'{n} turnos más para {title}',top:'Lo más alto de la escalera',
+  count:'Cada turno terminado cuenta, y también cada cinco huéspedes que ayudas.',hi:'Delores: “Cada turno te hace subir. Aquí nadie sube pisando a otros, solo ayudando.”',
+  newT:'¡Puesto nuevo!',now:'Ahora',youAre:'Eres',share:'📸 Compartir mi puesto',
+  pins:{badge:['Placa con tu nombre','Consigue tu primer ascenso.'],top:['Lo más alto','Llega a gerente de recepción.']}}
+};
+/* Guest of the day: one surprise request each day. Options: [what you say, why, score 2 best / 1 okay / 0 miss]. */
+const DY_GUESTS=[
+ {name:'Inés Carvalho',en:{ask:'I am proposing to my partner tonight at nine. Could our room look a little magical before we come back from dinner? It has to be a surprise.',
+   opts:[['“Congratulations! I will arrange it with housekeeping for 8:30 and keep it between us. May I ask whether either of you has a flower allergy?”','Set a time, keep the secret and check for allergies. Three small questions make one perfect moment.',2],
+    ['“Of course. I will ask housekeeping to do something nice.”','Kind, but vague. Without a time or details, the surprise could arrive at the wrong moment.',1],
+    ['“Ooh, fun! I’ll text your partner and ask what they like.”','That would spoil the surprise. A guest’s plans are private, even the happy ones.',0]],
+   thanks:'“Allergies! I never would have thought of that. You are officially invited to the wedding. Well, the dessert part.”'},
+  es:{ask:'Esta noche a las nueve le voy a pedir matrimonio a mi pareja. ¿Podría la habitación verse un poco mágica antes de que volvamos de cenar? Tiene que ser sorpresa.',
+   opts:[['“¡Felicidades! Lo coordino con limpieza para las 8:30 y queda entre nosotros. ¿Me permite preguntar si alguno de los dos tiene alergia a las flores?”','Pon una hora, guarda el secreto y pregunta por alergias. Tres preguntas pequeñas hacen un momento perfecto.',2],
+    ['“Claro. Le pediré a limpieza que haga algo bonito.”','Amable, pero vago. Sin hora ni detalles, la sorpresa podría llegar en mal momento.',1],
+    ['“¡Qué divertido! Le escribo a tu pareja para preguntar qué le gusta.”','Eso arruinaría la sorpresa. Los planes de un huésped son privados, incluso los felices.',0]],
+   thanks:'“¡Alergias! Nunca lo habría pensado. Queda oficialmente invitado a la boda. Bueno, a la parte del postre.”'}},
+ {name:'Kwame Asante',en:{ask:'My phone is at two percent and my charger is at home. My alarm is on that phone, and my flight is at six.',
+   opts:[['“Let me help right away. We keep loaner chargers at the desk; which kind does your phone use? I can also set a wake-up call for you as a backup.”','Solve the problem, then protect what matters most to the guest: the flight.',2],
+    ['“We have a box of chargers in lost and found. You are welcome to look through it.”','Helpful, but it hands the work to a tired guest. Bring the loaner yourself.',1],
+    ['“The shop opens at eight.”','True, and no help at all. Look for what you can do right now.',0]],
+   thanks:'“A charger and a wake-up call. My phone and I both thank you.”'},
+  es:{ask:'Mi teléfono está al dos por ciento y dejé el cargador en casa. Mi alarma está en ese teléfono y mi vuelo sale a las seis.',
+   opts:[['“Le ayudo enseguida. Tenemos cargadores de préstamo en recepción; ¿qué tipo usa su teléfono? También puedo programarle una llamada despertador por si acaso.”','Resuelve el problema y luego protege lo que más le importa al huésped: el vuelo.',2],
+    ['“Hay una caja de cargadores en objetos perdidos. Puede buscar ahí.”','Útil, pero le pasa el trabajo a un huésped cansado. Llévale tú el cargador.',1],
+    ['“La tienda abre a las ocho.”','Es verdad, y no ayuda nada. Busca lo que puedes hacer ahora mismo.',0]],
+   thanks:'“Un cargador y una llamada despertador. Mi teléfono y yo le damos las gracias.”'}},
+ {name:'Mei Lin Zhou',en:{ask:'Tomorrow is my grandmother’s ninetieth birthday. I would love a little cake in her room, but she cannot eat gluten.',
+   opts:[['“How wonderful, ninety! I will ask our pastry chef for a gluten-free cake, note the allergy on her profile and confirm the time with you.”','Celebrate with them, pass the allergy to the kitchen in writing, and confirm. Allergies are never a guess.',2],
+    ['“I will ask the kitchen for a small cake.”','A lovely thought, but the allergy was not passed on. Always say it out loud and write it down.',1],
+    ['“A tiny bit of gluten is probably fine for one day.”','Never. An allergy or intolerance is a safety need, not a preference.',0]],
+   thanks:'“She will say she doesn’t want a fuss, and then she will eat two slices.”'},
+  es:{ask:'Mañana mi abuela cumple noventa años. Me encantaría un pastelito en su habitación, pero no puede comer gluten.',
+   opts:[['“¡Qué maravilla, noventa! Le pediré a nuestro pastelero un pastel sin gluten, anotaré la alergia en su perfil y le confirmaré la hora.”','Celebra con ellos, pasa la alergia a la cocina por escrito y confirma. Las alergias nunca se adivinan.',2],
+    ['“Le pediré a la cocina un pastel pequeño.”','Buena idea, pero no avisaste de la alergia. Dilo siempre en voz alta y escríbelo.',1],
+    ['“Un poquito de gluten seguro no pasa nada por un día.”','Nunca. Una alergia o intolerancia es una necesidad de seguridad, no un gusto.',0]],
+   thanks:'“Dirá que no quiere alboroto, y luego se comerá dos rebanadas.”'}},
+ {name:'Arjun Mehta',en:{ask:'My cousin’s wedding starts in one hour, and I packed three left shoes. I honestly don’t know how.',
+   opts:[['“Let us fix this together. May I have your size? I will call the shop in the village, ask our valet to collect a pair and update you in twenty minutes.”','Get the details, act and promise an update. A clear time calms a worried guest.',2],
+    ['“There is a shoe shop in the village. I can give you directions.”','Helpful, but he has one hour. Offer to do the running for him.',1],
+    ['“Three left shoes? That is hilarious.”','Laugh with guests, never at them. He can laugh about it later, once he has two matching feet.',0]],
+   thanks:'“My cousin will never know. Unless I tell this story at the reception, which I absolutely will.”'},
+  es:{ask:'La boda de mi primo empieza en una hora y empaqué tres zapatos izquierdos. De verdad no sé cómo.',
+   opts:[['“Lo resolvemos juntos. ¿Me dice su talla? Llamo a la zapatería del pueblo, le pido a nuestro valet que recoja un par y le aviso en veinte minutos.”','Pide los detalles, actúa y promete una actualización. Una hora clara calma a un huésped preocupado.',2],
+    ['“Hay una zapatería en el pueblo. Le puedo dar indicaciones.”','Útil, pero tiene una hora. Ofrece hacer tú las vueltas.',1],
+    ['“¿Tres zapatos izquierdos? Qué chistoso.”','Ríete con los huéspedes, nunca de ellos. Él se reirá después, cuando tenga un par que combine.',0]],
+   thanks:'“Mi primo nunca lo sabrá. A menos que cuente esta historia en la fiesta, que es justo lo que haré.”'}},
+ {name:'Sofía Ramírez',en:{ask:'I am a very light sleeper. Do you have a really quiet room?',
+   opts:[['“Let me check what is open tonight. A room away from the elevator and the ice machine is usually the quietest, and I can send earplugs and a white noise machine.”','Check before you promise, explain why a room is quieter and add a small comfort.',2],
+    ['“All of our rooms are quiet.”','It may be true, but it does not answer her worry. Show her you listened.',1],
+    ['“I’ll put you right next to the ice machine. Ice is very quiet.”','Ice machines rumble all night. Rooms beside the elevator and ice machine are the loudest.',0]],
+   thanks:'“A white noise machine? I may never leave.”'},
+  es:{ask:'Tengo el sueño muy ligero. ¿Tienen una habitación muy tranquila?',
+   opts:[['“Déjeme ver qué hay disponible esta noche. Una habitación lejos del ascensor y de la máquina de hielo suele ser la más tranquila, y le puedo enviar tapones y una máquina de ruido blanco.”','Revisa antes de prometer, explica por qué una habitación es más tranquila y suma un detalle.',2],
+    ['“Todas nuestras habitaciones son tranquilas.”','Puede ser cierto, pero no responde a su preocupación. Demuéstrale que escuchaste.',1],
+    ['“Te pongo junto a la máquina de hielo. El hielo es muy calladito.”','Las máquinas de hielo retumban toda la noche. Las habitaciones junto al ascensor y al hielo son las más ruidosas.',0]],
+   thanks:'“¿Una máquina de ruido blanco? Puede que nunca me vaya.”'}},
+ {name:'Ólafur Jónsson',en:{ask:'I need a wake-up call at 4:45 tomorrow morning. I have slept through three alarms this year. Personally.',
+   opts:[['“Certainly. A wake-up call at 4:45 AM tomorrow morning. Would you like a second call at 4:55, in case the first one is too gentle?”','Repeat the exact time back, then offer a backup. A wake-up call is a promise.',2],
+    ['“Of course, I will put that in for you.”','Good, but say the time back. At midnight, 4:45 and 5:45 sound very alike.',1],
+    ['“You’ll probably wake up on your own.”','Never leave a guest’s morning to luck. Set the call and offer a backup.',0]],
+   thanks:'“Two calls. Finally, a plan that respects who I am.”'},
+  es:{ask:'Necesito una llamada despertador a las 4:45 de la mañana. Este año ya me quedé dormido con tres alarmas. Personalmente.',
+   opts:[['“Con gusto. Una llamada despertador a las 4:45 AM de mañana. ¿Desea una segunda llamada a las 4:55, por si la primera es muy suave?”','Repite la hora exacta y ofrece un respaldo. Una llamada despertador es una promesa.',2],
+    ['“Claro, se la programo.”','Bien, pero repite la hora. A medianoche, 4:45 y 5:45 suenan muy parecido.',1],
+    ['“Seguro te despiertas solo.”','Nunca dejes la mañana de un huésped a la suerte. Programa la llamada y ofrece un respaldo.',0]],
+   thanks:'“Dos llamadas. Por fin un plan que me entiende.”'}},
+ {name:'Amara Okafor',en:{ask:'This is Admiral. He is a goldfish. He traveled in my carry-on. Do you, um, have any fish food?',
+   opts:[['“Welcome, Admiral! Let me check our pet policy for you, and I will ask the kitchen and the shop nearby about fish food.”','Greet the pet, check the policy and look for a yes. Never say no before you check.',2],
+    ['“I don’t think we have fish food, sorry.”','Polite, but it stops at no. Check the policy and look for a way to help.',1],
+    ['“A fish? In a hotel? That’s not allowed.”','Check the policy first. Many hotels welcome small pets, and Admiral is very well behaved.',0]],
+   thanks:'“Admiral says thank you. He says it in bubbles.”'},
+  es:{ask:'Este es Almirante. Es un pez dorado. Viajó en mi equipaje de mano. ¿Tienen, eh, comida para peces?',
+   opts:[['“¡Bienvenido, Almirante! Déjeme revisar nuestra política de mascotas, y preguntaré en la cocina y en la tienda de al lado por comida para peces.”','Saluda a la mascota, revisa la política y busca el sí. Nunca digas que no antes de revisar.',2],
+    ['“Creo que no tenemos comida para peces, lo siento.”','Amable, pero se queda en el no. Revisa la política y busca cómo ayudar.',1],
+    ['“¿Un pez? ¿En un hotel? Eso no se permite.”','Primero revisa la política. Muchos hoteles aceptan mascotas pequeñas, y Almirante se porta muy bien.',0]],
+   thanks:'“Almirante dice gracias. Lo dice con burbujas.”'}},
+ {name:'Liam O’Connor',en:{ask:'Tomorrow is our anniversary. Could breakfast in bed arrive at seven, before my wife wakes up? She wakes up at seven.',
+   opts:[['“How lovely. I will place the in-room breakfast order now for 6:55 with a soft knock, and may I ask what she enjoys, so it is just right?”','Order ahead, time it a little early, agree on the knock and ask about what she likes.',2],
+    ['“Call room service in the morning and they will help you.”','Then the surprise depends on him waking first. Place the order tonight.',1],
+    ['“Seven? She’ll be awake by then. Maybe skip it.”','Find a way to say yes. A few minutes early solves it.',0]],
+   thanks:'“Five minutes early. You are a genius. Please don’t tell her I needed help.”'},
+  es:{ask:'Mañana es nuestro aniversario. ¿Podría llegar el desayuno a la cama a las siete, antes de que mi esposa despierte? Ella despierta a las siete.',
+   opts:[['“Qué bonito. Dejo el pedido de desayuno a la habitación ahora para las 6:55, con un toque suave. ¿Me permite preguntar qué le gusta a ella, para que salga perfecto?”','Pide con tiempo, adelántalo un poco, acuerda cómo tocar y pregunta qué le gusta.',2],
+    ['“Llame a servicio a la habitación en la mañana y le ayudarán.”','Así la sorpresa depende de que él despierte primero. Haz el pedido esta noche.',1],
+    ['“¿A las siete? Ya estará despierta. Mejor no.”','Busca la forma de decir que sí. Unos minutos antes lo resuelve.',0]],
+   thanks:'“Cinco minutos antes. Es un genio. Por favor no le diga que necesité ayuda.”'}},
+ {name:'Yuki Watanabe',en:{ask:'I lost one of my earrings in the garden. It was my mother’s.',
+   opts:[['“I am so sorry. May I write down what it looks like and where you walked? I will ask security and the gardeners to look, and I will update you before you leave.”','Show care, record the details, bring in the right team and promise a follow-up.',2],
+    ['“If anyone finds it, it will be in lost and found.”','True, but passive. Something precious deserves a real search and a follow-up.',1],
+    ['“The garden is pretty big. It could be anywhere.”','Honest, but not helpful. Start a search.',0]],
+   thanks:'“The gardener found it on a sunflower. A sunflower! Thank you for asking them.”'},
+  es:{ask:'Perdí uno de mis aretes en el jardín. Era de mi mamá.',
+   opts:[['“Lo siento mucho. ¿Me permite anotar cómo es y por dónde caminó? Pediré a seguridad y a los jardineros que lo busquen, y le aviso antes de que se vaya.”','Muestra empatía, anota los detalles, avisa al equipo correcto y promete seguimiento.',2],
+    ['“Si alguien lo encuentra, estará en objetos perdidos.”','Es cierto, pero pasivo. Algo tan valioso merece una búsqueda de verdad y un seguimiento.',1],
+    ['“El jardín es bastante grande. Puede estar en cualquier lado.”','Honesto, pero no ayuda. Empieza la búsqueda.',0]],
+   thanks:'“El jardinero lo encontró en un girasol. ¡En un girasol! Gracias por pedirles ayuda.”'}},
+ {name:'Mateo Rossi',en:{ask:'I would like dinner somewhere with a view. I’m vegetarian. And not too fancy, please; I’m wearing sandals.',
+   opts:[['“Wonderful. May I ask what time you would like, and whether you prefer the sea or the garden? Then I will suggest two places and reserve a table for you.”','Ask a question or two, then recommend and offer to book. That is concierge magic.',2],
+    ['“There’s a nice restaurant by the harbor.”','A start, but is it good for vegetarians, and fine for sandals? Ask first, then recommend.',1],
+    ['“Honestly, I always just get pizza.”','Your favorite may not be his. Ask about his needs before you recommend.',0]],
+   thanks:'“A sea view, sandals welcome and a mushroom risotto. You read my mind.”'},
+  es:{ask:'Quiero cenar en algún lugar con vista. Soy vegetariano. Y no muy elegante, por favor; traigo sandalias.',
+   opts:[['“Con gusto. ¿Me permite preguntar a qué hora le gustaría y si prefiere vista al mar o al jardín? Así le sugiero dos lugares y le reservo una mesa.”','Haz una o dos preguntas, luego recomienda y ofrece reservar. Esa es la magia del conserje.',2],
+    ['“Hay un restaurante bonito junto al puerto.”','Es un comienzo, pero ¿es bueno para vegetarianos y acepta sandalias? Pregunta primero y luego recomienda.',1],
+    ['“La verdad, yo siempre pido pizza.”','Tu favorito puede no ser el suyo. Pregunta por sus necesidades antes de recomendar.',0]],
+   thanks:'“Vista al mar, sandalias bienvenidas y un risotto de hongos. Me leyó la mente.”'}},
+ {name:'Zanele Dlamini',en:{ask:'I love it here. Could I stay one more night?',
+   opts:[['“We would love that. Let me check availability and tomorrow night’s rate for you, and I will confirm with you before I change anything.”','Check the room and the rate, share them and get a yes before you change the booking.',2],
+    ['“Sure, I’ll just extend you.”','Kind, but check first. The room may be booked for someone else, and the rate may be different.',1],
+    ['“You’d need to make a new booking online.”','The desk can do it in a moment. Make it easy.',0]],
+   thanks:'“One more night with these pillows. I might write them a letter.”'},
+  es:{ask:'Me encanta estar aquí. ¿Podría quedarme una noche más?',
+   opts:[['“Nos encantaría. Déjeme revisar la disponibilidad y la tarifa de mañana, y se lo confirmo antes de cambiar nada.”','Revisa la habitación y la tarifa, compártelas y obtén un sí antes de cambiar la reserva.',2],
+    ['“Claro, te la extiendo.”','Amable, pero revisa primero. La habitación podría estar reservada para alguien más y la tarifa podría cambiar.',1],
+    ['“Tendrías que hacer una reserva nueva en línea.”','En recepción se hace en un momento. Hazlo fácil.',0]],
+   thanks:'“Una noche más con estas almohadas. Quizás les escriba una carta.”'}},
+ {name:'Ravi Pillai',en:{ask:'If anyone calls asking for me, please don’t say I’m staying here. It’s a work thing. A very boring work thing.',
+   opts:[['“Of course. I will mark your stay as private, so if anyone asks, we will not confirm that you are a guest, and we will take a message instead.”','Mark the privacy request in the system so every shift knows. Privacy is a promise.',2],
+    ['“No problem, I’ll remember.”','You might, but the next shift will not. Put it in the system.',1],
+    ['“Sure, unless they say it’s urgent.”','A privacy request has no exceptions at the desk. Take a message every time.',0]],
+   thanks:'“Perfect. If my boss calls, I am only a rumor.”'},
+  es:{ask:'Si alguien llama preguntando por mí, por favor no digan que estoy aquí. Es cosa del trabajo. Una cosa muy aburrida del trabajo.',
+   opts:[['“Por supuesto. Marcaré su estancia como privada; si alguien pregunta, no confirmaremos que está hospedado y tomaremos un mensaje.”','Marca la solicitud de privacidad en el sistema para que todos los turnos lo sepan. La privacidad es una promesa.',2],
+    ['“No hay problema, me acordaré.”','Tú quizá sí, pero el siguiente turno no. Anótalo en el sistema.',1],
+    ['“Claro, a menos que digan que es urgente.”','Una solicitud de privacidad no tiene excepciones en recepción. Toma un mensaje siempre.',0]],
+   thanks:'“Perfecto. Si llama mi jefe, solo soy un rumor.”'}},
+ {name:'Bartholomew Finch',en:{ask:'This is Gerald, my travel rock. He has been to forty countries. Could he have a little pillow? He likes to be comfortable.',
+   opts:[['“It would be my pleasure. I will have housekeeping bring a small pillow for Gerald, with a welcome card as well.”','Every request gets the same care, even the unusual ones. Delight lives in the details.',2],
+    ['“Sure, I can find something soft.”','Nice! Add a little ceremony, and Gerald becomes a story this guest tells for years.',1],
+    ['“He’s a rock. He’ll be fine.”','True, but not kind. Laugh with guests, never at them.',0]],
+   thanks:'“Gerald is speechless. Well, he usually is. But more so.”'},
+  es:{ask:'Este es Gerardo, mi piedra de viaje. Ha estado en cuarenta países. ¿Podría tener una almohadita? Le gusta estar cómodo.',
+   opts:[['“Será un placer. Pediré a limpieza que traiga una almohadita para Gerardo, y también una tarjeta de bienvenida.”','Cada petición recibe el mismo cuidado, incluso las inusuales. La magia vive en los detalles.',2],
+    ['“Claro, busco algo suavecito.”','¡Bien! Agrega un poco de ceremonia y Gerardo se volverá una historia que el huésped contará por años.',1],
+    ['“Es una piedra. Va a estar bien.”','Es cierto, pero no es amable. Ríete con los huéspedes, nunca de ellos.',0]],
+   thanks:'“Gerardo se quedó sin palabras. Bueno, siempre está así. Pero más.”'}},
+ {name:'Noah Kowalski',en:{ask:'The thermostat in my room has twelve buttons and a snowflake that will not go away. I am freezing.',
+   opts:[['“I am sorry you are cold. Let me walk you through it now, send extra blankets right away and ask engineering to check it within the hour.”','Comfort now, fix next, follow up after.',2],
+    ['“The snowflake means cooling. Press the sun.”','Useful! Also send blankets while the room warms up, and check that it worked.',1],
+    ['“Everyone finds that thermostat confusing.”','Knowing everyone struggles does not warm him up. Act.',0]],
+   thanks:'“The snowflake is gone. I have never felt so victorious.”'},
+  es:{ask:'El termostato de mi habitación tiene doce botones y un copo de nieve que no se quita. Me estoy congelando.',
+   opts:[['“Lamento que tenga frío. Le explico cómo usarlo ahora, le envío cobijas extra enseguida y pido a mantenimiento que lo revise en menos de una hora.”','Primero comodidad, luego arreglo y después seguimiento.',2],
+    ['“El copo de nieve es para enfriar. Presiona el sol.”','¡Útil! Envía también cobijas mientras se calienta, y revisa que haya funcionado.',1],
+    ['“A todos les confunde ese termostato.”','Saber que a todos les pasa no le quita el frío. Actúa.',0]],
+   thanks:'“El copo de nieve se fue. Nunca me había sentido tan victorioso.”'}}
+];
+const DY_TEXT={
+ en:{kick:'GUEST OF THE DAY',btn:'☀️ Guest of the day: {name} has a surprise request',side:'☀️ Guest of the day is waiting',done:'☀️ Guest of the day: helped. A new guest arrives tomorrow.',
+  intro:'{name} found you at the desk with a surprise request.',what:'What do you say?',best:'✨ Beautifully done.',ok:'Close. Here is the five-star way:',miss:'Not quite. Here is the five-star way:',
+  stampsH:'Your stamp card',stampN:'{n} of {total} stamps',tips:'+{n} tips',streak:'☀️ {n} days in a row',back:'Welcome back! Your stamps waited for you.',
+  rule:'One stamp a day for helping the guest of the day. Stamps never expire, and you never lose them.',
+  full:'A full card! The week’s guests chipped in for a thank-you gift box.',gift:'🎁 A thank-you gift box from this week’s guests',tomorrow:'Come back tomorrow for a new guest.',
+  pins:{first:['Good Morning, Manor','Help a guest of the day.'],week:['Seven Sunrises','Fill a stamp card.']}},
+ es:{kick:'HUÉSPED DEL DÍA',btn:'☀️ Huésped del día: {name} tiene una petición sorpresa',side:'☀️ El huésped del día te espera',done:'☀️ Huésped del día: listo. Mañana llega alguien nuevo.',
+  intro:'{name} te encontró en recepción con una petición sorpresa.',what:'¿Qué le dices?',best:'✨ Muy bien hecho.',ok:'Casi. Así se hace con cinco estrellas:',miss:'No del todo. Así se hace con cinco estrellas:',
+  stampsH:'Tu tarjeta de sellos',stampN:'{n} de {total} sellos',tips:'+{n} propinas',streak:'☀️ {n} días seguidos',back:'¡Qué gusto verte! Tus sellos te esperaron.',
+  rule:'Un sello al día por ayudar al huésped del día. Los sellos no caducan y nunca los pierdes.',
+  full:'¡Tarjeta completa! Los huéspedes de la semana juntaron para una caja de regalo de agradecimiento.',gift:'🎁 Una caja de regalo de los huéspedes de esta semana',tomorrow:'Vuelve mañana para conocer a alguien nuevo.',
+  pins:{first:['Buenos días, mansión','Ayuda a un huésped del día.'],week:['Siete amaneceres','Llena una tarjeta de sellos.']}}
+};
+const SC_TEXT={
+ en:{kick:'SHARE CARD',title:'Your picture card',hint:'Made on this device. Nothing is uploaded unless you share it yourself.',share:'📤 Share',save:'⬇️ Save picture',back:'Back',
+  cottage:'📸 Share my cottage',certs:'📸 Share my certificates',
+  hCottage:'MY COTTAGE AT MAPÁCHEZ MANOR',hCerts:'MY SILVER KEY CERTIFICATES',hCareer:'MY CAREER AT MAPÁCHEZ MANOR',
+  play:'A cozy hotel game. Free to play, no sign-up.',scan:'Scan to play',staff:'A Mapáchez Manor night owl',earned:'Earned {date}',notYet:'Still learning',
+  post:'Come visit me at Mapáchez Manor, a cozy hotel game that teaches the front desk. Free to play: {link}',saved:'Picture saved.'},
+ es:{kick:'TARJETA PARA COMPARTIR',title:'Tu tarjeta con imagen',hint:'Hecha en este dispositivo. No se sube nada a menos que tú la compartas.',share:'📤 Compartir',save:'⬇️ Guardar imagen',back:'Volver',
+  cottage:'📸 Compartir mi casita',certs:'📸 Compartir mis certificados',
+  hCottage:'MI CASITA EN MAPÁCHEZ MANOR',hCerts:'MIS CERTIFICADOS SILVER KEY',hCareer:'MI CARRERA EN MAPÁCHEZ MANOR',
+  play:'Un juego de hotel acogedor. Gratis, sin registro.',scan:'Escanea para jugar',staff:'Un búho nocturno de Mapáchez Manor',earned:'Ganado el {date}',notYet:'Aprendiendo',
+  post:'Ven a visitarme en Mapáchez Manor, un juego de hotel acogedor que enseña la recepción. Gratis: {link}',saved:'Imagen guardada.'}
+};
+const CRT=CR_TEXT[profile.lang]||CR_TEXT.en,DYT=DY_TEXT[profile.lang]||DY_TEXT.en,SCT=SC_TEXT[profile.lang]||SC_TEXT.en;
+const crf=(s,v)=>String(s).replace(/\{(\w+)\}/g,(m,k)=>v&&k in v?v[k]:m);
+
+/* ---------- Saves ---------- */
+function crLoad(){let v=null;try{v=JSON.parse(localStorage.getItem(CR_KEY)||'null');}catch{}
+  if(v&&typeof v==='object')return {rung:Math.min(CR_AT.length-1,Math.max(0,v.rung|0)),fresh:!!v.fresh,at:typeof v.at==='string'?v.at:''};
+  return null;}
+function dyLoad(){let v=null;try{v=JSON.parse(localStorage.getItem(DY_KEY)||'null');}catch{}
+  const d={days:[],stamps:0,cards:0,best:0};if(!v||typeof v!=='object')return d;
+  if(Array.isArray(v.days))d.days=v.days.filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60);
+  d.stamps=Math.min(DY_CARD-1,Math.max(0,v.stamps|0));d.cards=Math.max(0,v.cards|0);d.best=Math.max(0,v.best|0);return d;}
+let career=crLoad();const crFirstRun=!career;if(!career)career={rung:0,fresh:false,at:''};
+let daily=dyLoad();
+function crStore(){try{localStorage.setItem(CR_KEY,JSON.stringify(career));}catch{}}
+function dyStore(){try{localStorage.setItem(DY_KEY,JSON.stringify(daily));}catch{}}
+
+/* ---------- Career climb ---------- */
+const crCount=()=>typeof nnNightsDone==='function'?nnNightsDone():(growth.shifts|0);
+function crRungFor(n){let r=0;CR_AT.forEach((v,k)=>{if(n>=v)r=k;});return r;}
+function crNextText(){
+  const r=career.rung;if(r>=CR_AT.length-1)return CRT.top;
+  const left=Math.max(1,CR_AT[r+1]-crCount()),title=CRT.titles[r+1];
+  return left===1?crf(CRT.next1,{title}):crf(CRT.nextN,{n:left,title});
+}
+function crPct(){const r=career.rung;if(r>=CR_AT.length-1)return 100;const a=CR_AT[r],b=CR_AT[r+1];return Math.round(Math.min(1,Math.max(0,(crCount()-a)/(b-a)))*100);}
+function crCheck(){
+  const want=crRungFor(crCount());
+  if(crFirstRun&&!crCheck.ran){crCheck.ran=true;if(want>career.rung){career.rung=want;career.fresh=want>0;}crStore();return;}
+  crCheck.ran=true;if(want<=career.rung)return;
+  let bonus=0;for(let k=career.rung+1;k<=want;k++)bonus+=CR_BONUS[k];
+  career.rung=want;career.fresh=true;career.at=isoDay();crStore();
+  if(bonus)hmsTip(bonus);
+  celebrate({icon:'🪪',kicker:CRT.promoted+(bonus?' · '+crf(CRT.bonus,{n:bonus}):''),label:CRT.titles[want],confetti:true});
+  checkPins();
+}
+/* A brass name badge, drawn with code. (x, y) is the centre. */
+function crBadge(c,x,y,w,name,title){
+  const h=w*.42;c.save();
+  const g=c.createLinearGradient(x-w/2,y-h/2,x+w/2,y+h/2);g.addColorStop(0,'#b8904a');g.addColorStop(.45,'#f2dca0');g.addColorStop(1,'#a77d3c');
+  c.fillStyle='rgba(30,40,30,.25)';c.beginPath();c.roundRect(x-w/2+w*.02,y-h/2+w*.03,w,h,h*.22);c.fill();
+  c.fillStyle=g;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h*.22);c.fill();
+  c.strokeStyle='#7a5a28';c.lineWidth=Math.max(1,w*.012);c.stroke();
+  c.strokeStyle='rgba(255,248,220,.8)';c.lineWidth=Math.max(1,w*.006);c.beginPath();c.roundRect(x-w/2+w*.03,y-h/2+w*.03,w-w*.06,h-w*.06,h*.16);c.stroke();
+  c.fillStyle='#2f4a3c';c.textAlign='center';c.textBaseline='middle';
+  let fs=w*.1;c.font='bold '+fs+'px Georgia,serif';while(c.measureText(name).width>w*.82&&fs>8){fs-=1;c.font='bold '+fs+'px Georgia,serif';}
+  c.fillText(name,x,y-h*.13);
+  fs=w*.062;c.font='italic '+fs+'px Georgia,serif';while(c.measureText(title).width>w*.84&&fs>7){fs-=.5;c.font='italic '+fs+'px Georgia,serif';}
+  c.fillStyle='#5b4320';c.fillText(title,x,y+h*.2);
+  c.fillStyle='#2f4a3c';c.font=(w*.04)+'px Georgia,serif';c.fillText('🗝',x,y-h*.37);
+  c.restore();
+}
+const crName=()=>{try{return (typeof mcLockedName==='function'&&mcLockedName())||profile.name||'';}catch{return profile.name||'';}};
+function openCareer(){
+  if(world)world.stop();
+  const fresh=career.fresh,r=career.rung;career.fresh=false;crStore();
+  openModal(titleHTML(fresh?CRT.newT:CRT.ladderT,CRT.kick)+coachHTML('cr-delores',fresh&&CRT.lines[r]?'Delores: '+CRT.lines[r]:CRT.hi)+
+    '<div class="cr-badge-wrap"><canvas id="cr-badge" width="520" height="230" aria-label="'+esc(CRT.youAre+' '+CRT.titles[r])+'"></canvas></div>'+
+    '<div class="co-progress"><span class="bar" role="meter" aria-label="'+esc(crNextText())+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+crPct()+'"><i style="width:'+crPct()+'%"></i></span><small>'+esc(crNextText())+'</small></div>'+
+    '<ol class="cr-ladder" id="cr-ladder"></ol><p class="joy-hint">'+esc(CRT.count)+'</p><div class="action-row" id="cr-actions"></div>',true);
+  paintBust($('cr-delores'),{cast:'delores'},26,2);
+  crBadge($('cr-badge').getContext('2d'),260,112,480,crName()||SCT.staff,CRT.titles[r]);
+  const ol=$('cr-ladder');
+  for(let k=CR_AT.length-1;k>=0;k--){const li=document.createElement('li');li.className='cr-step'+(k<r?' got':'')+(k===r?' now':'');
+    li.innerHTML='<span class="cr-dot" aria-hidden="true">'+(k<r?'✓':k===r?'🪪':'·')+'</span><span><b>'+esc(CRT.titles[k])+'</b>'+(k===r?' <em>'+esc(CRT.now)+'</em>':'')+'<small>'+esc(CRT.jobs[k])+'</small></span>';ol.append(li);}
+  const acts=$('cr-actions'),sh=document.createElement('button');sh.className='secondary-button';sh.id='cr-share';sh.textContent=CRT.share;sh.onclick=()=>openShareCard('career');
+  const d=document.createElement('button');d.className='primary-button';d.textContent=titleVisible?t('Done'):t('Back to the manor');d.onclick=closeModal;acts.append(sh,d);
+  if(fresh&&!settings.motion)confetti();
+  renderGrowth();narrativeText=body.innerText;
+}
+
+/* ---------- Guest of the day ---------- */
+function dyIndex(day=isoDay()){let h=7;for(const ch of day)h=(h*33+ch.charCodeAt(0))>>>0;return h%DY_GUESTS.length;}
+const dyGuest=()=>DY_GUESTS[dyIndex()];
+const dyL=g=>g[profile.lang==='es'?'es':'en'];
+const dyDoneToday=()=>daily.days.includes(isoDay());
+const dyOpen=()=>(typeof nn!=='undefined'&&nn.all)||crCount()>=1;
+function dyStreak(){let n=0;const d=new Date();if(!daily.days.includes(isoDay(d)))d.setDate(d.getDate()-1);
+  while(daily.days.includes(isoDay(d))){n++;d.setDate(d.getDate()-1);}return n;}
+function dyStampsHTML(n){let s='';for(let k=0;k<DY_CARD;k++)s+='<span class="dy-stamp'+(k<n?' got':'')+(k===DY_CARD-1?' gift':'')+'" aria-hidden="true">'+(k<n?'☀️':k===DY_CARD-1?'🎁':(k+1))+'</span>';
+  return '<div class="dy-card"><b>'+esc(DYT.stampsH)+'</b><div class="dy-stamps" role="img" aria-label="'+esc(crf(DYT.stampN,{n,total:DY_CARD}))+'">'+s+'</div><small>'+esc(crf(DYT.stampN,{n,total:DY_CARD}))+' · '+esc(DYT.rule)+'</small></div>';}
+function openGuestOfDay(){
+  if(world)world.stop();
+  const G=dyGuest(),L=dyL(G),done=dyDoneToday(),away=!done&&daily.days.length&&dyStreak()===0;
+  scene({title:G.name,kicker:DYT.kick,speaker:G.name,text:[crf(DYT.intro,{name:G.name}),'“'+L.ask.replace(/^“|”$/g,'')+'”']});
+  if(away)body.insertAdjacentHTML('afterbegin','<p class="dy-back">'+esc(DYT.back)+'</p>');
+  if(done){body.insertAdjacentHTML('beforeend',dyStampsHTML(daily.stamps)+'<p class="joy-hint">'+esc(DYT.tomorrow)+'</p>');dyActions();narrativeText=body.innerText;return;}
+  body.insertAdjacentHTML('beforeend','<p class="wing-ask"><b>'+esc(DYT.what)+'</b></p>');
+  const host=choices(L.opts.map(([text,why,score],k)=>({text,run:()=>dyAnswer(k)})),'gotd-'+isoDay());
+  host.id='dy-choices';narrativeText=body.innerText;
+}
+function dyAnswer(k){
+  if(dyDoneToday())return;
+  const G=dyGuest(),L=dyL(G),[said,why,score]=L.opts[k],bestOpt=L.opts.find(o=>o[2]===2);
+  body.querySelectorAll('#dy-choices .choice').forEach(b=>{b.disabled=true;if(b.querySelector('b')?.textContent===bestOpt[0])b.classList.add('dy-right');else if(b.querySelector('b')?.textContent===said)b.classList.add('dy-picked');});
+  daily.days.push(isoDay());daily.days=daily.days.slice(-60);
+  const stampNo=daily.stamps+1;let tips=DY_TIPS[stampNo-1]+(score===2?2:score===1?1:0),gift=false;
+  if(stampNo>=DY_CARD){daily.cards++;daily.stamps=0;gift=true;joy.gifts.push('jar');storeJoy();}else daily.stamps=stampNo;
+  daily.best=Math.max(daily.best,dyStreak());dyStore();
+  hmsTip(tips);
+  const out=document.createElement('div');out.className='dy-out '+(score===2?'best':score===1?'ok':'miss');out.setAttribute('role','status');
+  out.innerHTML='<p class="dy-verdict">'+esc(score===2?DYT.best:score===1?DYT.ok:DYT.miss)+'</p>'+(score<2?'<p class="dy-said">'+esc(bestOpt[0])+'</p>':'')+
+    '<p class="dy-why">'+esc(score===2?why:bestOpt[1])+'</p>'+(score===2?'<p class="dy-thanks">'+esc(G.name)+': '+esc(L.thanks)+'</p>':'')+
+    '<p class="dy-tips">🪙 '+esc(crf(DYT.tips,{n:tips}))+(dyStreak()>1?' · '+esc(crf(DYT.streak,{n:dyStreak()})):'')+'</p>'+
+    (gift?'<p class="dy-gift">'+esc(DYT.full)+'</p>':'')+dyStampsHTML(gift?DY_CARD:daily.stamps);
+  body.append(out);
+  const [x,y]=centerOf(out.querySelector('.dy-tips'));burst(x,y,score===2?1.2:.6,{hearts:score===2});floatText(x,y-20,'+'+tips+' 🪙',{size:20});joySound(score===2?'open':'pop',score===2?1:0);
+  if(gift)celebrate({icon:'🎁',kicker:DYT.kick,label:DYT.gift,confetti:true});
+  dyActions();checkPins();renderGrowth();narrativeText=body.innerText;
+}
+function dyActions(){
+  const row=document.createElement('div');row.className='action-row';
+  const d=document.createElement('button');d.className='primary-button';d.textContent=titleVisible?t('Done'):t('Back to the manor');d.onclick=closeModal;row.append(d);body.append(row);
+}
+
+/* ---------- Share cards: pictures drawn with code, saved or shared from the device ---------- */
+const SC_W=1080,SC_H=1350;
+function scWrap(c,s,x,y,maxW,lh,maxLines=3){const words=String(s).split(' ');let line='',n=0;
+  for(const w of words){const test=line?line+' '+w:w;if(c.measureText(test).width>maxW&&line){c.fillText(line,x,y+n*lh);n++;line=w;if(n>=maxLines-1){}}else line=test;}
+  if(line){c.fillText(line,x,y+n*lh);n++;}return n;}
+function scFrame(c,heading){
+  const g=c.createLinearGradient(0,0,0,SC_H);g.addColorStop(0,'#24503f');g.addColorStop(1,'#163a2e');c.fillStyle=g;c.fillRect(0,0,SC_W,SC_H);
+  /* soft lily vines in the corners */
+  c.strokeStyle='rgba(232,205,142,.5)';c.lineWidth=3;c.lineCap='round';
+  for(const [sx,sy,dx,dy] of [[40,40,1,1],[SC_W-40,40,-1,1],[40,SC_H-40,1,-1],[SC_W-40,SC_H-40,-1,-1]]){
+    c.beginPath();c.moveTo(sx,sy+dy*160);c.bezierCurveTo(sx+dx*10,sy+dy*90,sx+dx*30,sy+dy*30,sx+dx*160,sy);c.stroke();
+    c.beginPath();c.arc(sx+dx*44,sy+dy*44,10,0,Math.PI*2);c.stroke();}
+  c.fillStyle='#fbf4e1';c.beginPath();c.roundRect(60,150,SC_W-120,SC_H-330,34);c.fill();
+  c.strokeStyle='#c9a45c';c.lineWidth=4;c.stroke();c.strokeStyle='rgba(201,164,92,.6)';c.lineWidth=2;c.beginPath();c.roundRect(74,164,SC_W-148,SC_H-358,26);c.stroke();
+  c.fillStyle='#e8cd8e';c.textAlign='center';c.textBaseline='alphabetic';c.font='600 30px Georgia,serif';
+  if('letterSpacing' in c)c.letterSpacing='4px';c.fillText(heading,SC_W/2,104);if('letterSpacing' in c)c.letterSpacing='0px';
+  /* footer: QR code to the free game */
+  const fy=SC_H-160;drawQR(c,CERT_HOME,90,fy+8,132);
+  c.textAlign='left';c.fillStyle='#fbf4e1';c.font='bold 40px Georgia,serif';c.fillText('Mapáchez Manor',250,fy+58);
+  c.fillStyle='#e8cd8e';c.font='26px Georgia,serif';c.fillText(SCT.play,250,fy+98);c.font='22px Georgia,serif';c.fillStyle='rgba(251,244,225,.75)';c.fillText(SCT.scan+' · kmccreativecompany.github.io/Mapachez-Manor',250,fy+132);
+}
+function scPlayer(c,x,y,size){
+  const tmp=document.createElement('canvas');try{paintBust(tmp,{recipe:playerLook().recipe},31,6);}catch{return;}
+  c.save();c.fillStyle='#e9f0e2';c.beginPath();c.arc(x,y,size/2,0,Math.PI*2);c.fill();c.strokeStyle='#c9a45c';c.lineWidth=5;c.stroke();c.clip();
+  c.imageSmoothingEnabled=false;const k=size*1.05/Math.max(tmp.width,tmp.height);c.drawImage(tmp,x-tmp.width*k/2,y-tmp.height*k/2+size*.08,tmp.width*k,tmp.height*k);c.restore();
+}
+function scWho(c,y){
+  scPlayer(c,200,y,170);const name=crName()||SCT.staff;
+  c.textAlign='left';c.fillStyle='#2f4a3c';let fs=52;c.font='bold '+fs+'px Georgia,serif';while(c.measureText(name).width>680&&fs>26){fs-=2;c.font='bold '+fs+'px Georgia,serif';}
+  c.fillText(name,310,y-8);c.fillStyle='#7a5a28';c.font='italic 34px Georgia,serif';c.fillText('🪪 '+CRT.titles[career.rung],310,y+42);
+}
+function scCertRows(){
+  const rows=[];try{rows.push([CO.title,course.passed]);for(const S of MC.courses)rows.push([S.title,mc.courses[S.id].passed]);rows.push([MC.masterT,mc.master.passed]);}catch{}
+  return rows;
+}
+function drawShareCard(cv,kind){
+  cv.width=SC_W;cv.height=SC_H;const c=cv.getContext('2d');
+  scFrame(c,kind==='cottage'?SCT.hCottage:kind==='certs'?SCT.hCerts:SCT.hCareer);
+  if(kind==='cottage'){
+    const room=document.createElement('canvas');room.width=COT_W*2;room.height=COT_H*2;const r=room.getContext('2d');r.scale(2,2);r.imageSmoothingEnabled=false;
+    try{drawCottageRoom(r,0,true);}catch{}
+    c.save();c.beginPath();c.roundRect(110,210,SC_W-220,(SC_W-220)*COT_H/COT_W,20);c.clip();c.imageSmoothingEnabled=false;c.drawImage(room,110,210,SC_W-220,(SC_W-220)*COT_H/COT_W);c.restore();
+    c.strokeStyle='#c9a45c';c.lineWidth=4;c.beginPath();c.roundRect(110,210,SC_W-220,(SC_W-220)*COT_H/COT_W,20);c.stroke();
+    const lv=cotLevel(),home=cotHome(),hy=210+(SC_W-220)*COT_H/COT_W+70;
+    c.textAlign='center';c.fillStyle='#2f4a3c';c.font='bold 46px Georgia,serif';c.fillText((profile.lang==='es'?home.es:home.en)[0],SC_W/2,hy);
+    c.fillStyle='#c0566b';c.font='40px Georgia,serif';c.fillText('♥'.repeat(lv)+'♡'.repeat(5-lv),SC_W/2,hy+56);
+    c.fillStyle='#7a5a28';c.font='italic 30px Georgia,serif';c.fillText(CT.levels[lv]+' · '+cottage.owned.length+' / '+COTTAGE_ITEMS.length,SC_W/2,hy+100);
+    scWho(c,SC_H-300);
+  }else if(kind==='certs'){
+    scWho(c,290);const rows=scCertRows();let y=430;
+    for(const [title,date] of rows){
+      const got=!!date;c.save();
+      c.fillStyle=got?'#c9a45c':'rgba(201,164,92,.25)';c.beginPath();c.arc(170,y+30,38,0,Math.PI*2);c.fill();
+      if(got){c.strokeStyle='#8d6c33';c.lineWidth=3;c.stroke();c.fillStyle='#fbf4e1';c.font='36px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🗝',170,y+32);}
+      c.restore();c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=got?'#2f4a3c':'#9a8f7a';c.font=(got?'bold ':'')+'30px Georgia,serif';
+      const lines=scWrap(c,title,230,y+22,740,36,2);
+      c.fillStyle=got?'#7a5a28':'#a89c84';c.font='italic 24px Georgia,serif';c.fillText(got?crf(SCT.earned,{date}):SCT.notYet,230,y+22+lines*36);
+      y+=Math.max(110,lines*36+64);}
+  }else{
+    crBadge(c,SC_W/2,330,760,crName()||SCT.staff,CRT.titles[career.rung]);
+    scPlayer(c,SC_W/2,600,160);
+    let y=750;c.textAlign='left';
+    for(let k=CR_AT.length-1;k>=0;k--){const got=k<=career.rung,now=k===career.rung;
+      c.fillStyle=now?'#c9a45c':got?'#7fa77a':'rgba(47,74,60,.18)';c.beginPath();c.arc(200,y-10,16,0,Math.PI*2);c.fill();
+      c.fillStyle=got?'#2f4a3c':'#9a8f7a';c.font=(now?'bold ':'')+'32px Georgia,serif';c.fillText(CRT.titles[k],240,y);y+=56;}
+  }
+  return cv;
+}
+function scFile(kind){return 'mapachez-manor-'+kind+'.png';}
+function openShareCard(kind){
+  if(world)world.stop();
+  openModal(titleHTML(SCT.title,SCT.kick)+'<div class="sc-preview"><canvas id="sc-card" role="img" aria-label="'+esc(kind==='cottage'?SCT.hCottage:kind==='certs'?SCT.hCerts:SCT.hCareer)+'"></canvas></div><p class="joy-hint">'+esc(SCT.hint)+'</p><div class="action-row" id="sc-actions"></div>',true);
+  const cv=drawShareCard($('sc-card'),kind),acts=$('sc-actions');
+  const text=crf(SCT.post,{link:CERT_HOME});
+  const btn=(label,cls,run)=>{const b=document.createElement('button');b.className=cls;b.textContent=label;b.onclick=run;acts.append(b);return b;};
+  if(navigator.share)btn(SCT.share,'secondary-button',()=>cv.toBlob(async blob=>{if(!blob)return;const file=new File([blob],scFile(kind),{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text,title:'Mapáchez Manor'});else await navigator.share({text,title:'Mapáchez Manor',url:CERT_HOME});}catch{}},'image/png')).id='sc-share';
+  btn(SCT.save,'secondary-button',()=>cv.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=scFile(kind);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast(SCT.saved);},'image/png')).id='sc-save';
+  btn(SCT.back,'primary-button',()=>kind==='cottage'?openCottage('inside'):kind==='certs'?openCourses():openCareer());
+  narrativeText=body.innerText;
+}
+/* Share buttons where the wins live: the cottage, the course catalog and the career ladder. */
+function scAddButtons(){
+  const ca=$('cot-actions');if($('cot-room')&&ca&&!$('sc-cottage')){const b=document.createElement('button');b.className='secondary-button';b.id='sc-cottage';b.textContent=SCT.cottage;b.onclick=()=>openShareCard('cottage');ca.prepend(b);}
+  const ma=$('mc-actions');if(ma&&$('mc-list')&&mcPassedCount()>=1&&!$('sc-certs')){const b=document.createElement('button');b.className='secondary-button';b.id='sc-certs';b.textContent=SCT.certs;b.onclick=()=>openShareCard('certs');ma.prepend(b);}
+}
+new MutationObserver(scAddButtons).observe(body,{childList:true,subtree:true});
+
+/* ---------- Where players see it: sidebar card, end of a shift, title screen ---------- */
+function crStripHTML(){
+  return '<button id="cr-strip" class="cr-strip'+(career.fresh?' fresh':'')+'" type="button"><span class="cr-title">🪪 <b>'+esc(CRT.titles[career.rung])+'</b>'+(career.fresh?' <em>'+esc(CRT.newT)+'</em>':'')+'</span>'+
+    '<span class="bar" aria-hidden="true"><i style="width:'+crPct()+'%"></i></span><small>'+esc(crNextText())+'</small></button>';
+}
+function crTitleLines(){
+  const foot=document.querySelector('.title-actions')||document.querySelector('.title-foot');if(!foot)return;
+  let box=$('cr-title-box');if(!box){box=document.createElement('div');box.id='cr-title-box';box.className='cr-title-box';foot.before(box);}
+  const G=dyGuest();
+  box.innerHTML='<button id="cr-title" class="joy-title-mg cr" type="button">🪪 <b>'+esc(CRT.titles[career.rung])+'</b> · '+esc(crNextText())+'</button>'+
+    (dyOpen()&&!dyDoneToday()?'<button id="dy-title" class="joy-title-mg gift dy" type="button">'+esc(crf(DYT.btn,{name:G.name}))+'</button>':'');
+  $('cr-title').onclick=openCareer;$('dy-title')?.addEventListener('click',openGuestOfDay);
+}
+const crRenderGrowth=renderGrowth;renderGrowth=function(){
+  const r=crRenderGrowth.apply(this,arguments);crCheck();
+  const host=$('growth');
+  if(host){const head=host.querySelector('.growth-head');$('cr-strip')?.remove();$('dy-side')?.remove();
+    if(head){head.insertAdjacentHTML('afterend',crStripHTML());$('cr-strip').onclick=openCareer;
+      if(dyOpen()){head.nextElementSibling.insertAdjacentHTML('afterend','<button id="dy-side" class="cr-dy'+(dyDoneToday()?' done':'')+'" type="button">'+esc(dyDoneToday()?DYT.done:DYT.side)+'</button>');$('dy-side').onclick=openGuestOfDay;}}}
+  crTitleLines();return r;
+};
+const crFinishShift=finishShift;finishShift=function(){
+  const r=crFinishShift.apply(this,arguments);const row=$('shift-actions');
+  if(row&&!$('cr-shift')){const p=document.createElement('button');p.id='cr-shift';p.type='button';p.className='cr-strip in-modal'+(career.fresh?' fresh':'');
+    p.innerHTML='<span class="cr-title">🪪 <b>'+esc(CRT.titles[career.rung])+'</b>'+(career.fresh?' <em>'+esc(CRT.newT)+'</em>':'')+'</span><span class="bar" aria-hidden="true"><i style="width:'+crPct()+'%"></i></span><small>'+esc(crNextText())+'</small>';
+    p.onclick=openCareer;row.before(p);}
+  return r;
+};
+PINS.push(
+  {id:'career-badge',icon:'🪪',name:CRT.pins.badge[0],hint:CRT.pins.badge[1],test:()=>career.rung>=1},
+  {id:'career-top',icon:'🗝️',name:CRT.pins.top[0],hint:CRT.pins.top[1],secret:true,test:()=>career.rung>=CR_AT.length-1},
+  {id:'gotd-first',icon:'☀️',name:DYT.pins.first[0],hint:DYT.pins.first[1],test:()=>daily.days.length>=1},
+  {id:'gotd-week',icon:'📅',name:DYT.pins.week[0],hint:DYT.pins.week[1],test:()=>daily.cards>=1}
+);
+{const st=document.createElement('style');st.textContent=`
+.cr-strip{display:block;width:100%;margin:8px 0 6px;padding:8px 10px;border:1px solid #d9c28a;border-radius:12px;background:#fbf4e1;text-align:left;cursor:pointer;font:13px Georgia,serif;color:#2f4a3c}
+.cr-strip .cr-title{display:block}.cr-strip em{font-style:normal;font-size:11px;background:#c9a45c;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px}
+.cr-strip .bar{display:block;height:7px;border-radius:999px;background:#eadfbf;margin:6px 0 4px;overflow:hidden}.cr-strip .bar i{display:block;height:100%;background:linear-gradient(90deg,#7fa77a,#c9a45c);border-radius:999px}
+.cr-strip small{display:block;font-size:11px;color:#7a6331}.cr-strip.fresh{box-shadow:0 0 0 2px #e8c872,0 0 14px rgba(232,200,114,.7)}.cr-strip.in-modal{max-width:460px;margin:12px auto}
+.cr-dy{display:block;width:100%;margin:0 0 8px;padding:7px 10px;border:1px solid #e3b95a;border-radius:12px;background:#fff6da;color:#7a4a12;font:13px Georgia,serif;cursor:pointer;text-align:left}.cr-dy.done{background:#f3f1e8;border-color:#d8d2bf;color:#6c6a5c}
+.cr-title-box{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 14px}.cr-title-box .joy-title-mg.cr{border-color:rgba(232,205,142,.6);background:rgba(232,205,142,.14);color:#fbf1d4}
+.cr-badge-wrap{text-align:center;margin:10px 0}.cr-badge-wrap canvas{width:min(100%,360px);height:auto}
+.cr-ladder{list-style:none;padding:0;margin:12px 0}.cr-step{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;margin:4px 0;background:#f6f1e3;opacity:.75}
+.cr-step.got{opacity:.9}.cr-step.now{opacity:1;background:#fff3cf;box-shadow:0 0 0 2px #e3c272}.cr-step small{display:block;font-size:12px;color:#5f5a48;margin-top:2px}.cr-step em{font-style:normal;font-size:11px;color:#8d6c33}
+.cr-dot{flex:0 0 26px;height:26px;border-radius:50%;background:#e9e1c9;display:grid;place-items:center;font-size:13px}.cr-step.got .cr-dot{background:#cfe3c8;color:#2f6a46}.cr-step.now .cr-dot{background:#f3d98a}
+.dy-back{margin:0 0 10px;color:#2f6a46;font-style:italic}.dy-out{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#f6f1e3}.dy-out.best{background:#eaf5e6}
+.dy-verdict{font-weight:bold;margin:0 0 6px}.dy-said{margin:0 0 6px;font-style:italic}.dy-why{margin:0 0 6px}.dy-thanks{margin:0 0 6px;color:#7a4a2e;font-style:italic}.dy-tips{margin:0 0 6px;color:#7a6331}.dy-gift{font-weight:bold;color:#8d4a7a}
+#dy-choices .choice.dy-right{box-shadow:0 0 0 2px #7fa77a;background:#eef7ea}#dy-choices .choice.dy-picked{opacity:.7}
+.dy-card{margin:10px 0 0;padding:10px 12px;border:1px dashed #d9c28a;border-radius:12px;background:#fffaf0}.dy-card b{display:block;margin-bottom:6px}.dy-card small{display:block;margin-top:6px;font-size:12px;color:#7a6331}
+.dy-stamps{display:flex;gap:6px;flex-wrap:wrap}.dy-stamp{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px dashed #d9c28a;color:#b8a77a;font-size:13px}.dy-stamp.got{border:2px solid #e3b95a;background:#fff1c2}
+.sc-preview{text-align:center}.sc-preview canvas{width:min(100%,380px);height:auto;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+`;document.head.append(st);}
+renderGrowth();
+/* ==== end CAREER v1 ==== */
+
+/* ==== FRIENDS v1: friendship hearts, Delores as your partner, hidden notes and break room mysteries ====
+   1. Friendship hearts. Six friends (two staff, four guests). Three are around the manor each day.
+      Chat once a day: every chat adds a heart, and hearts 1, 3 and 5 each open a short story scene.
+   2. Delores and you. One new running-joke bit a night at the desk (her pen, your secret handshake,
+      her feud with the revolving door). Your picks come back on later nights.
+   3. Hidden notes. Eight notes from Bea, the night clerk before you, tucked in quiet corners. They only
+      shimmer when you walk close. Find all eight and tell Delores "the lamp is still on."
+   4. Break room mysteries. Four petty, friendly cases on the corkboard in the kitchen (the good stapler,
+      the fridge note...). Find three clues, then pick who did it. Nobody is ever the villain.
+   Opens after the first finished shift, like the living manor. All words written ahead, EN + ES. No network, no cost.
+   Save key: mapachez_friends_v1. Tests: tests/test_friends.py. Notes: docs/friends.md. ==== */
+const FRIENDS_TEXT={
+en:{
+  you:'You',delores:'Delores',
+  book:'People Who Trust You',bookBtn:'Trust',bookKicker:'TRUST, RUNNING JOKES AND LITTLE SECRETS',
+  bookIntro:'You never have to call anyone a friend. Just be someone people can count on. Chat once a day with whoever is around: each chat earns a trust key, and keys open small stories.',
+  secFriends:'People who trust you',secColleagues:'Colleagues, not friends',colleaguesHint:'Kiki from the day desk comes to work to make friends. Theo only has colleagues. Delores knows they are both right. A new scene opens as more people trust you.',colleaguesLocked:'Opens at {n} trust keys in all',colleaguesNew:'🔑 New scene in People Who Trust You: “{title}”',secDelores:'Delores and you',secNotes:'Notes from the night clerk before you',secCases:'Break room mysteries',
+  around:'Around tonight',away:'Off tonight',hearts:'{n} of 5 trust keys',storyBtn:'▶ {title}',lockedStory:'A story opens at {n} trust keys',
+  chatKicker:'A LITTLE CHAT · {hearts}',newHeart:'🔑 {name} trusts you a little more. +1 trust key',bestTip:'A thoughtful answer. +2 tips',okTip:'+1 tip',
+  sceneUnlocked:'🔑 A new story is ready: “{title}”',playStory:'Watch the story',later:'Back to the manor',
+  doneToday:'You already chatted with {name} tonight. Come back tomorrow for more.',fullHearts:'Five trust keys. They would hand you the master key, and they mean it.',
+  storyKicker:'A STORY WITH {name}',
+  mapHeart:'🔑',
+  dKicker:'DELORES AND YOU · NIGHT {n}',dMap:'Delores',dDone:'That is tonight’s bit. Delores has more tomorrow. She always does.',dTip:'+1 tip for being a great partner',
+  penLabel:'Delores’s pen',penNone:'Not named yet',handLabel:'Your secret handshake',handNone:'Not started yet',doorLabel:'Delores versus the revolving door',
+  doorSteps:['Not started yet','Round one: the door wins','Round two: the stopwatch','Round three: good manners','Friends at last'],
+  bitsCount:'Running jokes: {n} of {total}',
+  notesIntro:'Someone hid little notes around the manor years ago. Walk close to quiet corners and you may spot a soft shimmer.',
+  noteKicker:'A HIDDEN NOTE · {n} OF {total}',noteFound:'Found: {item}. +2 tips',noteMap:'Something tucked away',noteBlank:'Still hidden somewhere.',noteSign:'— B.',
+  shimmerToast:'✨ Something is tucked away nearby.',
+  caseKicker:'BREAK ROOM MYSTERY · CASE {n}',boardName:'Break room board',boardMap:'📌 Board',
+  boardQuiet:'The board is quiet tonight. There is always new drama tomorrow.',boardAll:'Every case is solved. The break room is suspiciously peaceful. For now.',
+  startCase:'I will look into it',keepLooking:'Keep looking',cluesFound:'Clues found: {n} of 3',clueWhere:'Look in {place}',
+  clueKicker:'A CLUE · {n} OF 3',clueMap:'🔍 Clue',clueTip:'+1 tip',whoDidIt:'You have all three clues. Who is behind it?',
+  solved:'Case solved! +3 tips',notQuite:'Not quite. ',caseSolved:'Solved',caseOpen:'Open',
+  places:{foyer:'the foyer',kitchen:'the kitchen',corridor:'the guest corridor',conservatory:'the conservatory',archive:'the archive cabinet',stairs:'the east stairs',luggage:'the luggage room',willow:'the Willow Room'},
+  friends:{
+    theo:{name:'Theo',full:'Theo Mbatha',role:'Overnight butler',
+      chats:[
+        ['At night the manor makes eleven different creaks. I have named nine of them.',['Which two are still unnamed?','The one by the east stairs and the one that only happens on Tuesdays. I am waiting for them to introduce themselves.'],['That is a lot of creaks.','It is. You get used to them. Then you miss them on your day off.']],
+        ['A guest asked for a pillow “like a cloud, but firm.” I brought him four.',['Which one did he pick?','All four. He built a fort. I respect a man with a plan.'],['Four is very generous.','At three in the morning, generous is easier than a second trip upstairs.']],
+        ['Do you ever eat dinner at breakfast time? Nights do that to you.',['I had toast at three. I will save you half next time.','Then I will bring the jam. That is how great teams begin.'],['Every single night.','Then we are on the same team. Team Dinner at Dawn.']],
+        ['I keep a little notebook of what guests like. Room 202 likes the hall light low after midnight.',['Can I add something to it?','You can. Write small. The notebook is very proud of its margins.'],['That is a great habit.','Delores taught me. She also taught me never to lend it to Penny. Penny eats corners.']],
+        ['The nights feel shorter since you started.',['Same for me. We make a good team, Theo.','We do. Please do not tell Delores I said something nice. She will make it a poster.'],['Was that a compliment?','It is the nicest thing I say to anyone. Treasure it.']]],
+      scenes:[
+        ['The quiet walk',[['who','Watch closely. Three in the morning. The whole foyer, and not one creak.'],['','Theo glides across the floor like a polite cloud.'],['who','Nearly there. And—'],['','Creeeeak.'],['who','That one is Gregory. Gregory has never liked me.'],['Mr. Finch','Excuse me, was that a cello? It was a lovely low note.'],['who','Thank you, Mr. Finch. It was a floorboard. He is very talented.']]],
+        ['The jar on the shelf',[['','On a shelf in the butler’s pantry sits a jar labeled “Future bicycle.”'],['you','A bicycle?'],['who','One with a basket. My grandmother lives by the market. On Sundays I will bring her flowers before the shop opens.'],['you','That is a lovely plan, Theo.'],['who','The jar thinks so too. It is nearly half full. Of hope, and of coins.']]],
+        ['Sunrise at shift change',[['who','Six o’clock. Come to the sea window for a minute. You have earned it.'],['','The sky goes from ink to peach. A gull says something rude to another gull.'],['who','I took the night shift because I liked the quiet.'],['you','And now?'],['who','Now I stay for the company. Same time tomorrow?'],['you','Same time tomorrow.']]]],
+      extra:['Gregory the floorboard says good evening.','The fort in Room 202 is still standing. I check on it.','Team Dinner at Dawn reports no new members. Penny applied. Penny ate the form.']},
+    maribel:{name:'Maribel',full:'Maribel Santos',role:'Head of housekeeping',
+      chats:[
+        ['Hospital corners. Thirty years of them. Watch my hands.',['Could you teach me?','Tuck, fold, tuck. Now you know. Tell nobody, it is my whole personality.'],['That is very crisp.','Crisp is the minimum, dear.']],
+        ['They changed the towel fold again. It is a fan now. In my day it was a swan.',['Could we keep the swan for special guests?','Oh, you understand. A swan for birthdays, a fan for everyone else. Balance.'],['Fans are nice too.','They are. I will learn to love them. Slowly. Like the last three folds.']],
+        ['Someone put the pillow chocolate on the wrong side of the bed.',['Which side is the right one?','The side the guest sleeps on. Look for the reading glasses and the book. That is the clue.'],['I will keep an eye out.','Good. I keep both of mine on the chocolates.']],
+        ['My grandson says I should slow down. I told him folding towels is how I slow down.',['Could you show me how you relax, then?','Fold this one with me. Slowly. See? Your shoulders just dropped an inch.'],['The manor would be lost without you.','The manor would be lost without its towels, and I am the one who knows where they are.']],
+        ['I updated my binder. It has the new way and the old way now, so nobody feels left out.',['Including the swan?','Especially the swan. The swan has its own tab.'],['That is very thoughtful.','Thirty years teaches you that every way was somebody’s good idea once.']]],
+      scenes:[
+        ['Thirty years of keys',[['','Maribel opens a drawer. It is full of keys, from big brass ones to little plastic cards.'],['who','This one opened the linen room in my first year. This one, the year the locks changed. This card, the year the locks changed again.'],['you','You kept every one?'],['who','Every system was somebody’s best idea. It is rude to throw away an idea.'],['who','Now. Which one opens the cookie tin? Ah. None of them. I keep that one in my pocket.']]],
+        ['The swan returns',[['who','Room 205 is celebrating an anniversary tonight. Do you know what that means?'],['you','A swan?'],['who','Two swans. Necks touching. Watch.'],['','Fold, tuck, twist. Two towel swans lean in for a tiny kiss on the bed.'],['who','The fan fold is very nice. But a swan says somebody thought about you.']]],
+        ['A page from the binder',[['','Maribel hands you a page. It has your name at the top, in her neat writing.'],['who','“The night clerk’s way.” I started it last week. There is a lot of space left. On purpose.'],['you','What does it say so far?'],['who','“Asks good questions. Remembers the swan. Makes Theo laugh, which nobody has managed since spring.”'],['who','Now go. Room 203 needs towels, and I need to pretend I am not emotional.']]]],
+      extra:['The swan tab in my binder is now three pages long.','I found a sock in the laundry with a name tag. It is Muffin’s. Muffin does not wear socks.','Tuck, fold, tuck. You are getting better.']},
+    finch:{name:'Mr. Finch',full:'Mr. Elias Finch',role:'Guest in Room 202',guest:'finch',
+      chats:[
+        ['Do you think an instrument can be shy? Mine only plays well when nobody is looking.',['Would you like me to close the doors, so it can feel at ease, Mr. Finch?','Yes, please. And perhaps you could look at the ceiling. It helps.'],['I believe it sounds lovely either way, Mr. Finch.','That is kind. It heard you. It is blushing.']],
+        ['I forgot the name of the song I am writing. Is that normal?',['May I suggest naming it after tonight? It is a very quiet one.','“Tonight, Quietly.” Oh, that is good. I will pretend I thought of it.'],['I believe it will come back to you, Mr. Finch.','It might. Songs are like cats. They come back when you stop calling.']],
+        ['The moon is very bright. I asked it to turn down a little. It does not listen.',['Shall I close your curtains halfway, so you keep the view and lose the glare?','Halfway. Yes. A compromise with the moon. My mother would be proud.'],['It is a beautiful moon, Mr. Finch.','It is. It knows it, too. That is the problem.']],
+        ['I have a concert next month. My hands shake a little when I think about it.',['Would it help to play for one person first? I would be honored to listen on my break.','You would? Then my first audience will be a friend. That changes everything.'],['You will be wonderful, Mr. Finch.','Thank you. I will write that on my music stand.']],
+        ['Room 202 feels like home now. Is that allowed, at a hotel?',['It is the nicest thing a guest can say, Mr. Finch. Welcome home.','Home. Yes. I will practise saying it to the curtains.'],['It is always allowed, Mr. Finch.','Good. I have already unpacked my good socks.']]],
+      scenes:[
+        ['The shy instrument',[['who','I will play now. Please face the wall. Not you, the instrument. Actually, both of you.'],['','A small, sweet song fills the conservatory. A leaf on the fern turns to listen.'],['who','Did it go well? I could not look.'],['you','It was beautiful, Mr. Finch.'],['who','Then it is no longer shy. It is only modest. That is much better.']]],
+        ['Tonight, Quietly',[['who','I finished the song. It has a name now.'],['you','What is it called?'],['who','“Tonight, Quietly.” A friend helped me name it. Do not look so surprised.'],['','He plays it. It sounds like a lamp left on for someone coming home late.'],['who','Every time I play it, I will think of this desk at midnight.']]],
+        ['The front row',[['who','A concert for one. You are the front row. You are also the back row.'],['','Before he starts, Theo slips in. Then Maribel. Then Delores, carrying cocoa for everyone.'],['who','Oh. I appear to be famous.'],['Delores','Play, Mr. Finch. We are on our break and we take breaks very seriously.'],['','His hands do not shake at all.']]]],
+      extra:['My instrument says good evening. Quietly.','I hummed “Tonight, Quietly” at breakfast. The toast loved it.','The curtains are at exactly halfway. The moon and I are at peace.']},
+    vesper:{name:'Lady Vesper',full:'Lady Vesper',role:'Guest in Room 203',guest:'vesper',
+      chats:[
+        ['Do you know why I ask for two spoons with my soup?',['I would never pry, Lady Vesper, but I would be glad to bring a third if you ever need one.','Ha. One stirs the soup. One stirs the thoughts. A third would cause chaos.'],['Is one a spare, Lady Vesper?','Everything is a spare, darling, if you wait long enough.']],
+        ['All six windows were here tonight. A good sign.',['I am glad to hear it, Lady Vesper. May I bring you anything for your walk?','No. But you may count with me one night. Windows like an audience.'],['That is good news, Lady Vesper.','It is. The night they are all gone, I will be very cross.']],
+        ['Tell me, night clerk. What do you count when you cannot sleep?',['I count the guests who are sleeping well, Lady Vesper. Tonight, I hope it is everyone.','What a charming answer. Tonight I will try counting you.'],['Sheep, Lady Vesper, like everyone else.','Sheep. How brave. I find them very judgmental.']],
+        ['A letter came for me today. The handwriting looks like mine. I do not remember writing it.',['Shall I keep it safe at the desk until you feel ready to open it?','Yes. Some letters need to wait one more night. Thank you for not asking.'],['How mysterious, Lady Vesper.','Is it not? I adore it. I will open it when the soup is hot.']],
+        ['I have decided to tell you a secret. I am terrible at counting.',['Your secret is safe with me, Lady Vesper.','Good. There are seven windows. I simply prefer the number six.'],['I would never have guessed, Lady Vesper.','Nobody does. I count with great confidence.']]],
+      scenes:[
+        ['Soup at midnight',[['','Pumpkin soup, a glass of water and two spoons on a silver tray.'],['who','Sit for one minute. Here.'],['','She hands you the second spoon.'],['who','This one has always been for whoever keeps me company. It has been in my pocket for a long time.'],['you','Thank you, Lady Vesper.'],['who','Do not thank me. Taste the soup. Chef Mirelle is a genius and she must never find out I said so.']]],
+        ['The letter',[['who','It is time. Bring me the letter, please.'],['','She breaks the gold seal and reads, then laughs out loud.'],['who','I wrote it here, ten years ago, and asked the desk to post it back to me one day. Listen. “If you are reading this, you came back. Good. Order the soup.”'],['you','Did you?'],['who','Every night, darling. Past me was very wise. Present me is mostly hungry.']]],
+        ['The seventh window',[['who','Come. I will show you the one I do not count.'],['','At the end of the corridor, behind a velvet curtain, there is a tiny round window you never noticed.'],['','Through it, far away, the lighthouse blinks. Once. Twice.'],['who','I do not count this one. I keep it.'],['you','It is beautiful.'],['who','It is yours now too. Do not tell the other six. They are terribly jealous.']]]],
+      extra:['Six windows, all present. And the seventh, which we do not mention.','The second spoon misses you. Do drop by.','Past me has written another letter. Present me refuses to wait ten years.']},
+    merriweather:{name:'Dr. Merriweather',full:'Dr. Evangeline Merriweather',role:'Guest who wakes at sunset',cast:'Dr. Evangeline Merriweather',
+      chats:[
+        ['Good evening. Or good morning. I never know which to say.',['Good evening, Dr. Merriweather. For you, I believe it is both.','Both. I like that. It sounds like a very long and very good day.'],['Good evening, Doctor.','Evening it is. You are very decisive. I admire that in a night clerk.']],
+        ['There is garlic bread on the staff table. I have moved to the far end of the building.',['Thank you for telling me, Doctor. I will ask the kitchen to cover it and keep it far from your path tonight.','You are a hero. A small, garlic-free hero.'],['I am so sorry, Dr. Merriweather.','Not your fault. Garlic simply has no manners.']],
+        ['I have taken up knitting. It is a scarf. It is eleven meters long. I have a lot of nights.',['May I ask what color it is, Doctor?','Every color. I lose track around dawn.'],['That is very impressive, Dr. Merriweather.','Thank you. It now wraps around the conservatory twice.']],
+        ['Do you think the sun would like me, if we ever met?',['I think it would, Doctor. Everyone who meets you does.','Flattery. Very effective. Please continue at your earliest convenience.'],['I think you would get along, Dr. Merriweather.','From a safe distance. Like pen pals.']],
+        ['I brought you a thermos of cocoa. It is cocoa. I checked twice.',['Thank you, Dr. Merriweather. That is very kind of you.','Drink it warm. I can never tell if things are warm. I just trust the steam.'],['You are very thoughtful, Doctor.','I have many nights to think. You come up quite often.']]],
+      scenes:[
+        ['Fourteen alarms',[['','At sunset, fourteen alarms go off in a row behind the door of the doctor’s room.'],['who','Good evening. I set fourteen. The first thirteen are just to warn me the real one is coming.'],['you','Your cocktail is ready, Doctor, made exactly the way you like it.'],['who','Ruby red, no garlic in the building, and a little paper umbrella. You remembered the umbrella.'],['who','I do not need it. I simply enjoy pretending I am somewhere sunny.']]],
+        ['Eleven meters of scarf',[['who','It is finished. Hold this end. Theo, hold the middle. Maribel, the other end.'],['','The scarf goes around the whole night team twice, with a little left over for Muffin.'],['who','There. Now nobody on the night shift is cold. That was the plan all along.'],['Theo','It is very warm. It is also very orange in this section.'],['who','That was the section I knitted during a thunderstorm. It has feelings.']]],
+        ['Describe the sunrise',[['who','You see the sunrise every day at the end of your shift. Tell me about it.'],['you','It starts gray, then peach, then gold. The sea goes silver. A gull complains about something.'],['who','A gull complains. Of course it does.'],['who','I have never seen one. But I think I just did.'],['who','Tomorrow, describe it again. Add more gull.']]]],
+      extra:['Fourteen alarms, all on time. A personal record.','The scarf is now twelve meters. I could not stop.','Good evening. And good morning. Both, as agreed.']},
+    nine:{name:'M. Nine',full:'M. Nine',role:'Guest in Room 206',guest:'nine',
+      chats:[
+        ['I have calculated that you smile 3.4 times per shift. This is above average.',['Thank you, M. Nine. May I ask what the average is?','2.1. Delores is eleven. She is an outlier. I have stopped measuring her.'],['That is very precise, M. Nine.','Everything is precise. That is my favorite thing about everything.']],
+        ['Question. Why do people say “one minute” and then arrive in seven?',['That is fair, M. Nine. When I tell you a time, I will give you a real one.','Recorded. You are now my most accurate human.'],['People are not very good at minutes, M. Nine.','Agreed. I will add “minute” to my list of words that do not mean what they say.']],
+        ['I attempted a joke today. Nobody laughed. Would you like to hear it?',['I would be delighted to hear it, M. Nine.','Why did the robot go on holiday? To recharge. … You are laughing. Data saved.'],['Of course, M. Nine.','Why did the robot go on holiday? To recharge. … I will work on the delivery.']],
+        ['My kettle has a small dent. I have decided I like it more now.',['May I ask how it got the dent, M. Nine?','I laughed for the first time and dropped it. Every time I see the dent, I remember the joke.'],['It sounds like a very special kettle, M. Nine.','It is. It is also still exactly four minutes. Dents do not affect quality.']],
+        ['I have added you to my list of favorite things.',['I am honored, M. Nine. Where am I on the list?','Between “tea at exactly four minutes” and “clean data.” It is a very good neighborhood.'],['Thank you, M. Nine.','You are welcome. There is no unsubscribe.']]],
+      scenes:[
+        ['A joke, version 1.0',[['who','I have prepared a new joke. I tested it on the kettle.'],['you','How did the kettle react?'],['who','It whistled. I am counting that as laughter.'],['who','Why is the robot never nervous? It has nerves of steel.'],['','Theo, passing behind you, snorts into his tray.'],['who','A second laugh. From the butler. I am now a comedian. Please update my file.']]],
+        ['The dented kettle',[['who','I will tell you the story of the dent.'],['who','My first night here, Delores told me the elevator is “a bit dramatic.” Then it played a little song between floors.'],['who','I laughed. It was a new sound. I dropped the kettle.'],['you','So the dent is your first laugh.'],['who','Correct. Some people keep photos. I keep a dent.']]],
+        ['The favorites list',[['','M. Nine prints a short list on very neat paper.'],['who','1. Tea at exactly four minutes. 2. You. 3. Clean data. 4. Delores’s eleven smiles. 5. The dent.'],['you','I am number two?'],['who','You were number three. You were promoted. It was data driven.'],['who','There is no number six yet. I am leaving room. That is what friends do, I believe.']]]],
+      extra:['Smiles tonight: 3.4. Steady. Excellent.','My kettle sends its regards. It whistled when I said your name.','New joke in testing. It is not ready. It is ninety-one percent ready.']}
+  },
+  colleagues:[
+    ['The colleague bracelet',[['Kiki','I made friendship bracelets for the whole night team! I have been at the manor two weeks and I already love everyone.'],['Theo','I do not have friends at work, Kiki. I have colleagues.'],['Kiki','Then this is a colleague bracelet. Completely different. Hold out your wrist.'],['Theo','…What color is mine?'],['Kiki','Navy. It matches your uniform and your mysterious inner life.'],['Theo','It is a very sensible navy.'],['','He puts it on immediately. He does not take it off for the rest of the year.'],['D','Kiki gives first. Theo gives quietly. A good team needs both kinds of giving.']]],
+    ['The birthday list',[['Kiki','I keep everyone’s birthday in my phone. Maribel’s is today!'],['Theo','I do not need to know my colleagues’ birthdays. It is not professional.'],['','Ten minutes later, a cupcake with one candle appears on Maribel’s cart.'],['Maribel','Theo. How did you know?'],['Theo','Coincidence. I had a spare cupcake. With a candle. And your name on it, in icing.'],['Maribel','You are a terrible liar and a lovely colleague.'],['D','Remembering is a kindness, whether you write it in your phone or keep it to yourself.']]],
+    ['Weekend plans',[['Kiki','My cousin is having a barbecue on Saturday. Everyone is invited! There will be games! With teams!'],['Theo','Thank you, but I keep work and weekends separate.'],['D','That is a healthy rule, Theo. Nobody has to come.'],['Kiki','Of course. No pressure at all. Only a little bit of hoping.'],['','Saturday. The gate creaks. Theo is standing there holding a very large bowl.'],['Theo','I was in the area. With potato salad. By chance.'],['Kiki','Of course you were. Come in, colleague!']]],
+    ['So, are we friends?',[['you','Theo, honest question. Are we friends?'],['Theo','No. We are colleagues.'],['Theo','Colleagues who save each other toast, cover each other’s breaks and know how the other one takes their tea.'],['Kiki','Theo. That is what friends are!'],['Theo','Then we are very good colleagues.'],['D','You are both right. Some people come to work to make friends. Some come to do good work and go home. The manor needs both.'],['D','Call it whatever you like. What matters is that people can count on you. That is trust, and you have earned plenty of it.']]]
+  ],
+  bits:{
+    pen:[
+      {lines:[['D','Partner, I bought a new pen. A very good pen. And a pen with no name just wanders off.'],['D','You name it. I trust you.']],ask:'What do you name the pen?',opts:['Gerald','Sir Inksworth','Penelope'],after:[['D','{pen}. Perfect. {pen} and I are going to do great things. Mostly signatures.']]},
+      {lines:[['D','Have you seen {pen}? I put {pen} down for one second to answer the phone.'],['Theo','It is behind your ear.'],['D','{pen}! You little explorer.'],['D','Lesson of the night, partner: a good desk has a home for everything. Then nothing goes exploring.']]},
+      {lines:[['D','{pen} has a tiny knitted hat now. Maribel made it.'],['D','I said it was too much. Maribel said, and I quote, “Every tool that works this hard deserves a hat.”'],['D','She is right. Look after your tools, and your tools look after you. Also, {pen} looks wonderful.']]},
+      {lines:[['D','Sad news, partner. {pen} is running out of ink.'],['D','Happy news. {pen} has trained an apprentice.'],['','She holds up a pencil with a very small hat.'],['D','This is {pen} the Second. Be gentle with it. It is very nervous about its first shift.']]}
+    ],
+    hand:[
+      {lines:[['D','Every great partnership needs a secret handshake. I will start: a fist bump.'],['D','Your turn. Pick the next move.']],ask:'Pick the next move.',opts:['Wiggle your fingers','A tiny bow','Jazz hands'],after:[['D','{moves}. Perfect. Now we do it every night. Those are the rules. I just made them up.']]},
+      {lines:[['D','Handshake time, partner. Ready?'],['','{moves}.'],['D','Lovely. But it needs one more move.']],ask:'Add one more move.',opts:['A slow spin','Two thumbs up','A tail swish'],after:[['D','Our handshake now has {n} moves. That is longer than some of Theo’s sentences.']]},
+      {lines:[['D','Theo saw our handshake and asked to join. I told him there is a waiting list.'],['D','He asked how long. I said “yes.”'],['D','Now, one more move for us. Only us.']],ask:'Add one more move.',opts:['A high five','A slow wink','A little hop'],after:[['','{moves}.'],['D','Perfect. Theo is watching through the kitchen door. Let him.']]},
+      {lines:[['D','We did it so fast tonight that a guest applauded.'],['','{moves}.'],['D','I think it is perfect now. Let us never change it.'],['D','Unless we add a move. We might add a move.']]}
+    ],
+    door:[
+      {lines:[['D','The revolving door and I have an understanding.'],['D','I walk in. It takes me around once more for fun. I walk in again. It laughs at me. Quietly. Doors laugh quietly.'],['D','Tonight I am going to win.'],['','She walks in. She goes around twice.']]},
+      {lines:[['D','I timed it tonight with a stopwatch.'],['D','A guest goes through in four seconds. I go through in eleven.'],['D','Partner, this is personal. I am writing it a note.'],['','The note says: “Dear door. Please. Sincerely, Delores.”']]},
+      {lines:[['D','I have changed my approach. I say good evening to the door now.'],['D','It still took me around twice. But politely.'],['D','The same thing works with guests, by the way. Being kind does not always change the outcome. It always changes the walk.']]},
+      {lines:[['D','Breakthrough, partner. The door let me through in one go tonight.'],['D','Four seconds. Like a guest. Like a professional.'],['D','I think we are friends now. Please do not tell it I said that. It will get ideas.']]}
+    ],
+    repeat:[
+      [['D','Handshake, partner.'],['','{moves}.'],['D','Still perfect. Some things do not need improving.']],
+      [['D','{pen} says good evening. {pen} has been very busy tonight. Mostly signatures.']],
+      [['D','The door and I said good evening to each other. Four seconds. We are very civilized now.']],
+      [['D','You know what my favorite part of the night is? This. The bit where we talk nonsense for a minute before the next guest.']]
+    ],
+    bea:{title:'The lamp is still on',lines:[['you','Delores, the lamp is still on.'],['D','…Where did you hear that?'],['you','From a note. Eight notes, actually. Signed “B.”'],['D','Bea. Beatrice Mensah. She trained me on my very first night. I spilled tea on the guest book and she said, “The lamp is still on,” which meant: we are still open, we are still kind, keep going.'],['D','She runs a tiny inn by the lighthouse now. Wait here.'],['','Delores comes back with a postcard. It is addressed to “Whoever finds all my notes.”'],['D','She left it with me years ago. She said someone would come along who looked in the quiet corners. Here you are.']],card:'“You found them all. That means you notice things, and noticing is the whole job. The lamp is still on. — Bea”'}
+  },
+  notes:[
+    {spot:'luggage',icon:'🧷',item:'A safety pin with a tiny ribbon',text:'Tags go on every bag: the guest’s name and the day they leave. Never the room number. Trust me on this one.'},
+    {spot:'willow',icon:'🕯️',item:'A birthday candle, half used',text:'Check a meeting room thirty minutes before it starts. Once I found a goat in here. It was a long story and a short goat.'},
+    {spot:'conservatory',icon:'🎼',item:'Sheet music with only one note',text:'When a guest is upset, lower your voice, never your care. They will meet you where you are.'},
+    {spot:'kitchen',icon:'🍵',item:'A tea tag with a smiley face',text:'Write down how each guest takes their tea. Remembering it is half of hospitality. The other half is the tea.'},
+    {spot:'stairs',icon:'🔦',item:'A tiny flashlight',text:'In a power cut, walk the halls and knock gently. People are calmer when they see a friendly face with a light.'},
+    {spot:'foyer',icon:'🗝️',item:'A brass key tag with the number 0',text:'Never say a room number out loud at the desk. Write it down, point to it and smile. Walls have ears, and so do guests in the queue.'},
+    {spot:'corridor',icon:'🌙',item:'A paper moon',text:'If you are tired, that is fine. Drink some water, stand up tall and be kind to the very next person. You will get there.'},
+    {spot:'archive',icon:'📮',item:'A postcard of a lighthouse',text:'If you found these, you are going to be wonderful at this. Go and tell Delores: the lamp is still on.'}
+  ],
+  cases:[
+    {id:'stapler',icon:'📎',title:'The case of the missing stapler',
+      intro:[['Maribel','Someone has taken the good stapler.'],['Theo','We have other staplers.'],['Maribel','We have staplers. We have one good stapler.'],['D','Partner, this is a job for you. I will hold your tea.']],
+      clues:[['foyer','A trail of staples, each one bent into a tiny heart.'],['conservatory','A sprinkle of gold glitter on the windowsill. Not craft glitter. The kind that falls off scales.'],['archive','A note in very big, wobbly letters: “BORROWED. WILL GIVE BACK. PROMISE.” One corner is a little bit toasted.']],
+      opts:['Penny Puffwing','Theo','M. Nine'],right:0,hints:['','Theo was polishing spoons all night. Look again at the glitter.','M. Nine would have filed a form. Who leaves glitter and toasted corners?'],
+      reveal:[['Penny','I needed it for a card! It is for Delores. It has forty pages.'],['Maribel','Forty pages?'],['Penny','Each page is one coin I like. I had to staple them very carefully.'],['Maribel','…You may keep the stapler until Friday. Then it comes home. And you show me the card first.']]},
+    {id:'yogurt',icon:'🥛',title:'The note on the fridge',
+      intro:[['','A note on the staff fridge: “TO WHOEVER KEEPS EATING MY YOGURT: I KNOW. — M.”'],['Theo','Who is M?'],['Maribel','Chef Mirelle. She has lost one yogurt a night for a week.'],['D','She has started labeling the spoons. Partner, we need answers before she labels us.']],
+      clues:[['kitchen','The stock sheet: “Yogurt: minus one.” Written at 3:02 AM, in Chef Mirelle’s handwriting.'],['foyer','Chef Mirelle’s night plan: “3:00 count the stock. 3:01 small snack. 3:02 write down the stock.”'],['corridor','A spoon in the laundry basket, wrapped in a chef’s apron. It has a tiny bit of yogurt on it.']],
+      opts:['Chef Mirelle herself','Theo','Muffin the “cat”'],right:0,hints:['','Theo only eats toast at three. Read the times on the stock sheet again.','Muffin prefers fruit. Whose handwriting is on the stock sheet?'],
+      reveal:[['Chef Mirelle','…It was me. I count, I get hungry, I forget I was hungry, I count again.'],['Theo','So the yogurt thief is the yogurt owner.'],['','The next morning there is a new note on the fridge: “TO WHOEVER KEEPS EATING MY YOGURT: IT IS ME. SORRY, ME.”'],['D','Growth.']]},
+    {id:'clock',icon:'🕰️',title:'The clock that is always five minutes fast',
+      intro:[['D','The lobby clock is five minutes fast again.'],['M. Nine','Incorrect. I set it exactly right this morning.'],['D','Then why is it fast every night?'],['M. Nine','I do not know. This is very upsetting to me.']],
+      clues:[['foyer','A sticky note behind the clock: “Plus five minutes, so we are never late. — D.”'],['kitchen','M. Nine’s log: “7:00 corrected the lobby clock. 19:00 corrected the lobby clock. 7:00 corrected the lobby clock.”'],['corridor','Theo says: “Every time I walk past, the clock says something different. I have stopped asking it.”']],
+      opts:['Delores and M. Nine, taking turns','A ghost guest','Theo'],right:0,hints:['','Ghost guests here are very punctual. Read the sticky note again.','Theo has stopped asking the clock anything. Look at who keeps correcting whom.'],
+      reveal:[['D','I set it five minutes fast so we are always early.'],['M. Nine','And I set it right so we are always accurate.'],['Theo','So for a month the clock has been arguing with itself.'],['','Now there are two clocks in the lobby. One says “Exactly.” The other says “Early, for Delores.”'],['D','Lesson of the night, partner: when two people keep fixing the same thing, talk first.']]},
+    {id:'closet',icon:'🎻',title:'The humming linen closet',
+      intro:[['Maribel','The linen closet is humming.'],['Theo','Maybe it is happy.'],['Maribel','Linen closets do not hum, Theo. They are quiet and folded, like me.']],
+      clues:[['corridor','A dusting of rosin on the closet doorknob. That is the powder players rub on their bows.'],['conservatory','Mr. Finch’s music stand is missing from its corner.'],['foyer','A note in the lost and found: “Song for the night team. Practise in secret. Do not tell them.”']],
+      opts:['Mr. Finch','The ice machine','Lady Vesper'],right:0,hints:['','The ice machine only hums on the hour. Who uses rosin?','Lady Vesper counts windows, not notes. Who is missing a music stand?'],
+      reveal:[['','Maribel opens the door. Mr. Finch is sitting between the towels with his instrument.'],['Mr. Finch','The towels make the best sound in the whole building. It was meant to be a surprise.'],['','He plays “A Song for the Night Team.” It is soft and a little bit funny, like a yawn that turns into a smile.'],['Maribel','You may practise in my closet any time, Mr. Finch. Just keep it fluffy.']]}
+  ],
+  pins:{best:['Trusted','Earn all five trust keys from one person.'],all:['Trusted by Everyone','Earn all five trust keys from all six people.'],bits:['Partners at the Desk','Share all twelve running jokes with Delores.'],notes:['The Night Clerk Before You','Find all eight hidden notes.'],cases:['Break Room Detective','Solve all four break room mysteries.']}
+},
+es:{
+  you:'Tú',delores:'Delores',
+  book:'Quienes confían en ti',bookBtn:'Confianza',bookKicker:'CONFIANZA, BROMAS DE SIEMPRE Y PEQUEÑOS SECRETOS',
+  bookIntro:'No hace falta llamar amigo a nadie. Basta con ser alguien con quien se puede contar. Charla una vez al día con quien esté por aquí: cada charla gana una llave de confianza, y las llaves abren pequeñas historias.',
+  secFriends:'Quienes confían en ti',secColleagues:'Colegas, no amigos',colleaguesHint:'Kiki, de la recepción de día, viene al trabajo a hacer amistades. Theo solo tiene colegas. Delores sabe que los dos tienen razón. Se abre una escena nueva cuando más gente confía en ti.',colleaguesLocked:'Se abre con {n} llaves de confianza en total',colleaguesNew:'🔑 Escena nueva en Quienes confían en ti: «{title}»',secDelores:'Delores y tú',secNotes:'Notas de quien hacía el turno de noche antes que tú',secCases:'Misterios de la sala de descanso',
+  around:'Por aquí esta noche',away:'Libre esta noche',hearts:'{n} de 5 llaves de confianza',storyBtn:'▶ {title}',lockedStory:'Una historia se abre con {n} llaves de confianza',
+  chatKicker:'UNA PEQUEÑA CHARLA · {hearts}',newHeart:'🔑 {name} confía un poquito más en ti. +1 llave de confianza',bestTip:'Una respuesta atenta. +2 propinas',okTip:'+1 propina',
+  sceneUnlocked:'🔑 Hay una historia nueva: «{title}»',playStory:'Ver la historia',later:'Volver a la mansión',
+  doneToday:'Ya charlaste con {name} esta noche. Vuelve mañana para más.',fullHearts:'Cinco llaves de confianza. Te darían la llave maestra, y lo dicen en serio.',
+  storyKicker:'UNA HISTORIA CON {name}',
+  mapHeart:'🔑',
+  dKicker:'DELORES Y TÚ · NOCHE {n}',dMap:'Delores',dDone:'Eso es todo por esta noche. Delores tendrá más mañana. Siempre tiene más.',dTip:'+1 propina por ser un gran equipo',
+  penLabel:'El bolígrafo de Delores',penNone:'Todavía sin nombre',handLabel:'Su saludo secreto',handNone:'Todavía sin empezar',doorLabel:'Delores contra la puerta giratoria',
+  doorSteps:['Todavía sin empezar','Primer asalto: gana la puerta','Segundo asalto: el cronómetro','Tercer asalto: buenos modales','Por fin, amigas'],
+  bitsCount:'Bromas de siempre: {n} de {total}',
+  notesIntro:'Hace años alguien escondió notitas por la mansión. Acércate a los rincones tranquilos y quizá veas un brillo suave.',
+  noteKicker:'UNA NOTA ESCONDIDA · {n} DE {total}',noteFound:'Encontraste: {item}. +2 propinas',noteMap:'Algo escondido',noteBlank:'Sigue escondida en algún lugar.',noteSign:'— B.',
+  shimmerToast:'✨ Hay algo escondido por aquí cerca.',
+  caseKicker:'MISTERIO DE LA SALA DE DESCANSO · CASO {n}',boardName:'Tablón de la sala de descanso',boardMap:'📌 Tablón',
+  boardQuiet:'El tablón está tranquilo esta noche. Mañana siempre hay drama nuevo.',boardAll:'Todos los casos están resueltos. La sala de descanso está sospechosamente tranquila. Por ahora.',
+  startCase:'Lo investigo',keepLooking:'Seguir buscando',cluesFound:'Pistas encontradas: {n} de 3',clueWhere:'Busca en {place}',
+  clueKicker:'UNA PISTA · {n} DE 3',clueMap:'🔍 Pista',clueTip:'+1 propina',whoDidIt:'Tienes las tres pistas. ¿Quién está detrás?',
+  solved:'¡Caso resuelto! +3 propinas',notQuite:'Casi. ',caseSolved:'Resuelto',caseOpen:'Abierto',
+  places:{foyer:'el vestíbulo',kitchen:'la cocina',corridor:'el pasillo de huéspedes',conservatory:'el invernadero',archive:'el archivador',stairs:'la escalera este',luggage:'el cuarto de equipaje',willow:'la Sala Sauce'},
+  friends:{
+    theo:{name:'Theo',full:'Theo Mbatha',role:'Mayordomo de noche',
+      chats:[
+        ['De noche la mansión hace once crujidos distintos. Les he puesto nombre a nueve.',['¿Cuáles dos no tienen nombre todavía?','El de la escalera este y uno que solo pasa los martes. Espero a que se presenten.'],['Son muchos crujidos.','Lo son. Te acostumbras. Y luego los echas de menos en tu día libre.']],
+        ['Un huésped pidió una almohada «como una nube, pero firme». Le llevé cuatro.',['¿Cuál eligió?','Las cuatro. Construyó un fuerte. Respeto a quien tiene un plan.'],['Cuatro es muy generoso.','A las tres de la mañana, ser generoso es más fácil que subir dos veces.']],
+        ['¿Alguna vez cenas a la hora del desayuno? Las noches te hacen eso.',['Comí tostadas a las tres. La próxima te guardo la mitad.','Entonces yo traigo la mermelada. Así empiezan los grandes equipos.'],['Todas las noches.','Entonces somos del mismo equipo. Equipo Cena al Amanecer.']],
+        ['Llevo una libretita con lo que les gusta a los huéspedes. A la 202 le gusta la luz del pasillo baja después de medianoche.',['¿Puedo añadir algo?','Puedes. Escribe pequeño. La libreta está muy orgullosa de sus márgenes.'],['Es una gran costumbre.','Me la enseñó Delores. También me enseñó a no prestársela nunca a Penny. Penny se come las esquinas.']],
+        ['Las noches se hacen más cortas desde que empezaste.',['Para mí también. Hacemos buen equipo, Theo.','Lo hacemos. No le digas a Delores que dije algo bonito. Hará un póster.'],['¿Eso fue un cumplido?','Es lo más bonito que le digo a nadie. Guárdalo bien.']]],
+      scenes:[
+        ['El paseo silencioso',[['who','Mira bien. Las tres de la mañana. Todo el vestíbulo, y ni un crujido.'],['','Theo se desliza por el suelo como una nube educada.'],['who','Casi. Y…'],['','Crrrrriiic.'],['who','Ese es Gregorio. Gregorio nunca me ha cielo.'],['Sr. Finch','Disculpe, ¿eso fue un instrumento? Qué nota grave tan bonita.'],['who','Gracias, señor Finch. Fue una tabla del suelo. Tiene mucho talento.']]],
+        ['El frasco del estante',[['','En un estante de la despensa del mayordomo hay un frasco con una etiqueta: «Futura bicicleta».'],['you','¿Una bicicleta?'],['who','Con cesta. Mi abuela vive junto al mercado. Los domingos le llevaré flores antes de que abra la tienda.'],['you','Qué plan tan bonito, Theo.'],['who','El frasco opina lo mismo. Ya está casi a la mitad. De esperanza, y de monedas.']]],
+        ['Amanecer en el cambio de turno',[['who','Las seis. Ven un minuto a la ventana del mar. Te lo has ganado.'],['','El cielo pasa de tinta a melocotón. Una gaviota le dice algo grosero a otra gaviota.'],['who','Elegí el turno de noche porque me gustaba el silencio.'],['you','¿Y ahora?'],['who','Ahora me quedo por la compañía. ¿Mañana a la misma hora?'],['you','Mañana a la misma hora.']]]],
+      extra:['Gregorio, la tabla del suelo, te da las buenas noches.','El fuerte de la 202 sigue en pie. Lo reviso.','El Equipo Cena al Amanecer no tiene miembros nuevos. Penny lo solicitó. Penny se comió el formulario.']},
+    maribel:{name:'Maribel',full:'Maribel Santos',role:'Jefa de limpieza',
+      chats:[
+        ['Esquinas de hospital. Treinta años haciéndolas. Mira mis manos.',['¿Me enseñas?','Meter, doblar, meter. Ya lo sabes. No se lo digas a nadie, es toda mi personalidad.'],['Qué impecable.','Impecable es lo mínimo, cariño.']],
+        ['Han vuelto a cambiar el doblado de toallas. Ahora es un abanico. En mis tiempos era un cisne.',['¿Podemos guardar el cisne para huéspedes especiales?','Ay, me entiendes. Cisne para los cumpleaños, abanico para todos los demás. Equilibrio.'],['Los abanicos también son bonitos.','Lo son. Aprenderé a quererlos. Poco a poco. Como los tres doblados anteriores.']],
+        ['Alguien puso el bombón de la almohada en el lado equivocado de la cama.',['¿Cuál es el lado correcto?','El lado donde duerme el huésped. Busca las gafas de leer y el libro. Esa es la pista.'],['Estaré atenta.','Bien. Yo tengo los dos ojos puestos en los bombones.']],
+        ['Mi nieto dice que debería ir más despacio. Le dije que doblar toallas es mi manera de ir despacio.',['¿Me enseñas cómo te relajas?','Dobla esta conmigo. Despacio. ¿Ves? Tus hombros acaban de bajar un centímetro.'],['La mansión estaría perdida sin ti.','La mansión estaría perdida sin sus toallas, y yo soy quien sabe dónde están.']],
+        ['Actualicé mi carpeta. Ahora tiene la forma nueva y la antigua, para que nadie se sienta fuera.',['¿Con el cisne incluido?','Sobre todo el cisne. El cisne tiene su propia pestaña.'],['Qué detalle.','Treinta años te enseñan que cada manera fue la buena idea de alguien.']]],
+      scenes:[
+        ['Treinta años de llaves',[['','Maribel abre un cajón lleno de llaves, desde grandes llaves de latón hasta tarjetitas de plástico.'],['who','Esta abría la lencería en mi primer año. Esta, el año que cambiaron las cerraduras. Esta tarjeta, el año que las volvieron a cambiar.'],['you','¿Las guardaste todas?'],['who','Cada sistema fue la mejor idea de alguien. Es de mala educación tirar una idea.'],['who','Ahora bien. ¿Cuál abre la lata de galletas? Ah. Ninguna. Esa la llevo en el bolsillo.']]],
+        ['Vuelve el cisne',[['who','La 205 celebra un aniversario esta noche. ¿Sabes lo que significa?'],['you','¿Un cisne?'],['who','Dos cisnes. Con los cuellos juntos. Mira.'],['','Doblar, meter, girar. Dos cisnes de toalla se inclinan para darse un besito sobre la cama.'],['who','El abanico es muy bonito. Pero un cisne dice que alguien pensó en ti.']]],
+        ['Una página de la carpeta',[['','Maribel te da una página. Arriba está tu nombre, con su letra pulcra.'],['who','«La manera del turno de noche». La empecé la semana pasada. Queda mucho espacio. A propósito.'],['you','¿Qué dice hasta ahora?'],['who','«Hace buenas preguntas. Recuerda el cisne. Hace reír a Theo, cosa que nadie conseguía desde la primavera».'],['who','Ahora ve. La 203 necesita toallas, y yo necesito fingir que no me he emocionado.']]]],
+      extra:['La pestaña del cisne de mi carpeta ya tiene tres páginas.','Encontré un calcetín en la lavandería con etiqueta. Es de Muffin. Muffin no usa calcetines.','Meter, doblar, meter. Cada vez lo haces mejor.']},
+    finch:{name:'Sr. Finch',full:'Sr. Elias Finch',role:'Huésped de la habitación 202',guest:'finch',
+      chats:[
+        ['¿Cree que un instrumento puede ser tímido? El mío solo toca bien cuando nadie lo mira.',['¿Desea que cierre las puertas para que se sienta tranquilo, señor Finch?','Sí, por favor. Y quizá podría mirar al techo. Ayuda.'],['Seguro que suena precioso de cualquier manera.','Qué amable. Le ha oído. Se ha sonrojado.']],
+        ['Olvidé el nombre de la canción que estoy escribiendo. ¿Es normal?',['¿Me permite sugerirle que la llame como esta noche? Es una noche muy tranquila.','«Esta noche, en silencio». Oh, qué bueno. Fingiré que se me ocurrió a mí.'],['Seguro que lo recordará, señor Finch.','Quizá. Las canciones son como los gatos. Vuelven cuando dejas de llamarlas.']],
+        ['La luna está muy brillante. Le pedí que bajara un poco la luz. No me escucha.',['¿Desea que corra las cortinas hasta la mitad, para que conserve la vista sin el brillo?','Hasta la mitad. Sí. Un acuerdo con la luna. Mi madre estaría orgullosa.'],['Es una luna preciosa, señor Finch.','Lo es. Y lo sabe. Ese es el problema.']],
+        ['Tengo un concierto el mes que viene. Me tiemblan un poco las manos cuando lo pienso.',['¿Le ayudaría tocar primero para una sola persona? Sería un honor escucharle en mi descanso.','¿De verdad? Entonces mi primer público será un amigo. Eso lo cambia todo.'],['Lo hará de maravilla, señor Finch.','Gracias. Lo escribiré en mi atril.']],
+        ['La habitación 202 ya se siente como mi casa. ¿Eso está permitido en un hotel?',['Es lo más bonito que puede decir un huésped, señor Finch. Bienvenido a casa.','A casa. Sí. Practicaré decírselo a las cortinas.'],['Siempre está permitido, señor Finch.','Bien. Ya he deshecho la maleta de los calcetines buenos.']]],
+      scenes:[
+        ['El instrumento tímido',[['who','Voy a tocar. Por favor, mire a la pared. Usted no, el instrumento. Bueno, los dos.'],['','Una canción pequeña y dulce llena el invernadero. Una hoja del helecho se gira para escuchar.'],['who','¿Salió bien? No me atreví a mirar.'],['you','Fue precioso, señor Finch.'],['who','Entonces ya no es tímido. Solo es modesto. Eso es mucho mejor.']]],
+        ['Esta noche, en silencio',[['who','Terminé la canción. Ya tiene nombre.'],['you','¿Cómo se llama?'],['who','«Esta noche, en silencio». Me ayudó a nombrarla una amistad. No ponga esa cara de sorpresa.'],['','La toca. Suena como una lámpara encendida para alguien que vuelve tarde a casa.'],['who','Cada vez que la toque, pensaré en este mostrador a medianoche.']]],
+        ['La primera fila',[['who','Un concierto para una persona. Usted es la primera fila. También es la última.'],['','Antes de empezar entra Theo. Luego Maribel. Luego Delores, con chocolate caliente para todos.'],['who','Vaya. Parece que soy famoso.'],['Delores','Toque, señor Finch. Estamos en el descanso y nos tomamos los descansos muy en serio.'],['','Sus manos no tiemblan nada.']]]],
+      extra:['Mi instrumento le da las buenas noches. En voz baja.','Tarareé «Esta noche, en silencio» en el desayuno. A la tostada le encantó.','Las cortinas están exactamente a la mitad. La luna y yo estamos en paz.']},
+    vesper:{name:'Lady Vesper',full:'Lady Vesper',role:'Huésped de la habitación 203',guest:'vesper',
+      chats:[
+        ['¿Sabe por qué pido dos cucharas con la sopa?',['Nunca me atrevería a preguntar, Lady Vesper, pero con gusto le traería una tercera si alguna vez la necesita.','Ja. Una remueve la sopa. Otra remueve los pensamientos. Una tercera sería el caos.'],['¿Una es de repuesto, Lady Vesper?','Todo es de repuesto, cielo, si esperas lo suficiente.']],
+        ['Las seis ventanas estaban aquí esta noche. Buena señal.',['Me alegra mucho, Lady Vesper. ¿Puedo traerle algo para su paseo?','No. Pero una noche puede contar conmigo. A las ventanas les gusta tener público.'],['Es una buena noticia, Lady Vesper.','Lo es. La noche que falten todas, me enfadaré muchísimo.']],
+        ['Dígame, recepción de noche. ¿Qué cuenta cuando no puede dormir?',['Cuento a los huéspedes que duermen bien, Lady Vesper. Esta noche espero que sean todos.','Qué respuesta tan encantadora. Esta noche intentaré contarle a usted.'],['Ovejas, Lady Vesper, como todo el mundo.','Ovejas. Qué valentía. A mí me parecen muy criticonas.']],
+        ['Hoy me llegó una carta. La letra se parece a la mía. No recuerdo haberla escrito.',['¿Desea que la guarde en recepción hasta que se sienta lista para abrirla?','Sí. Algunas cartas necesitan esperar una noche más. Gracias por no preguntar.'],['Qué misterioso, Lady Vesper.','¿Verdad? Me encanta. La abriré cuando la sopa esté caliente.']],
+        ['He decidido contarle un secreto. Cuento fatal.',['Su secreto está a salvo conmigo, Lady Vesper.','Bien. Hay siete ventanas. Simplemente prefiero el número seis.'],['Nunca lo habría adivinado, Lady Vesper.','Nadie lo adivina. Cuento con mucha seguridad.']]],
+      scenes:[
+        ['Sopa a medianoche',[['','Sopa de calabaza, un vaso de agua y dos cucharas en una bandeja de plata.'],['who','Siéntese un minuto. Tome.'],['','Te da la segunda cuchara.'],['who','Esta siempre ha sido para quien me hace compañía. Llevaba mucho tiempo en mi bolsillo.'],['you','Gracias, Lady Vesper.'],['who','No me dé las gracias. Pruebe la sopa. La chef Mirelle es un genio y jamás debe saber que lo dije.']]],
+        ['La carta',[['who','Ha llegado el momento. Tráigame la carta, por favor.'],['','Rompe el sello dorado, lee y se ríe en voz alta.'],['who','La escribí aquí hace diez años y le pedí a recepción que me la enviara algún día. Escuche: «Si estás leyendo esto, has vuelto. Bien. Pide la sopa».'],['you','¿Y la pidió?'],['who','Cada noche, cielo. La de antes era muy sabia. La de ahora tiene sobre todo hambre.']]],
+        ['La séptima ventana',[['who','Venga. Le enseñaré la que no cuento.'],['','Al final del pasillo, detrás de una cortina de terciopelo, hay una ventanita redonda en la que nunca te habías fijado.'],['','A lo lejos, a través de ella, parpadea el faro. Una vez. Dos.'],['who','Esta no la cuento. Esta la guardo.'],['you','Es preciosa.'],['who','Ahora también es suya. No se lo diga a las otras seis. Son terriblemente celosas.']]]],
+      extra:['Seis ventanas, todas presentes. Y la séptima, de la que no hablamos.','La segunda cuchara le echa de menos. Pase a verme.','La de antes ha escrito otra carta. La de ahora se niega a esperar diez años.']},
+    merriweather:{name:'Dra. Merriweather',full:'Dra. Evangeline Merriweather',role:'Huésped que despierta al atardecer',cast:'Dr. Evangeline Merriweather',
+      chats:[
+        ['Buenas noches. O buenos días. Nunca sé cuál decir.',['Buenas noches, doctora Merriweather. Para usted, creo que son las dos cosas.','Las dos. Me gusta. Suena a un día muy largo y muy bueno.'],['Buenas noches, doctora.','Buenas noches, entonces. Qué decisión. Lo admiro en recepción.']],
+        ['Hay pan de ajo en la mesa del personal. Me he ido al otro extremo del edificio.',['Gracias por decírmelo, doctora. Pediré a la cocina que lo tape y lo mantenga lejos de su camino esta noche.','Me ha salvado. Un pequeño rescate sin ajo.'],['Lo siento mucho, doctora Merriweather.','No es culpa suya. El ajo simplemente no tiene modales.']],
+        ['Empecé a tejer. Es una bufanda. Mide once metros. Tengo muchas noches.',['¿Puedo preguntarle de qué color es, doctora?','De todos los colores. Pierdo la cuenta al amanecer.'],['Es impresionante, doctora Merriweather.','Gracias. Ya da dos vueltas al invernadero.']],
+        ['¿Cree que al sol le caería bien, si algún día nos conociéramos?',['Creo que sí, doctora. Le cae bien a todo el que la conoce.','Halagos. Muy eficaces. Continúe cuando le venga bien.'],['Creo que se llevarían bien, doctora Merriweather.','A una distancia prudente. Como amigos por carta.']],
+        ['Le traje un termo de chocolate caliente. Es chocolate. Lo comprobé dos veces.',['Gracias, doctora Merriweather. Es muy amable.','Bébalo caliente. Yo nunca sé si algo está caliente. Me fío del vapor.'],['Qué detalle, doctora.','Tengo muchas noches para pensar. Usted sale bastante.']]],
+      scenes:[
+        ['Catorce alarmas',[['','Al atardecer suenan catorce alarmas seguidas detrás de la puerta de la doctora.'],['who','Buenas noches. Pongo catorce. Las trece primeras son para avisarme de que viene la de verdad.'],['you','Su cóctel está listo, doctora, preparado justo como a usted le gusta.'],['who','Rojo rubí, nada de ajo en el edificio y una sombrillita de papel. Se acordó de la sombrillita.'],['who','No la necesito. Solo me gusta fingir que estoy en un lugar soleado.']]],
+        ['Once metros de bufanda',[['who','Está terminada. Sujete este extremo. Theo, el centro. Maribel, el otro extremo.'],['','La bufanda da dos vueltas a todo el equipo de noche, y sobra un poquito para Muffin.'],['who','Listo. Ahora nadie del turno de noche pasa frío. Ese era el plan desde el principio.'],['Theo','Abriga mucho. Esta parte también es muy naranja.'],['who','Esa la tejí durante una tormenta. Tiene sentimientos.']]],
+        ['Describa el amanecer',[['who','Usted ve el amanecer cada día al terminar su turno. Cuéntemelo.'],['you','Empieza gris, luego melocotón, luego dorado. El mar se vuelve plateado. Una gaviota se queja de algo.'],['who','Una gaviota se queja. Por supuesto.'],['who','Nunca he visto uno. Pero creo que acabo de verlo.'],['who','Mañana, descríbamelo otra vez. Con más gaviota.']]]],
+      extra:['Catorce alarmas, todas puntuales. Récord personal.','La bufanda ya mide doce metros. No pude parar.','Buenas noches. Y buenos días. Las dos cosas, como acordamos.']},
+    nine:{name:'M. Nine',full:'M. Nine',role:'Huésped de la habitación 206',guest:'nine',
+      chats:[
+        ['He calculado que sonríes 3,4 veces por turno. Está por encima de la media.',['Gracias, M. Nine. ¿Puedo preguntar cuál es la media?','2,1. Delores sonríe once. Es un caso atípico. Dejé de medirla.'],['Qué preciso, M. Nine.','Todo es preciso. Es lo que más me gusta de todo.']],
+        ['Pregunta. ¿Por qué la gente dice «un minuto» y llega en siete?',['Es justo, M. Nine. Cuando le dé una hora, le daré una hora real.','Registrado. Ahora eres la persona más exacta que conozco.'],['A la gente no se le dan bien los minutos, M. Nine.','De acuerdo. Añadiré «minuto» a mi lista de palabras que no significan lo que dicen.']],
+        ['Hoy intenté contar un chiste. Nadie se rio. ¿Quieres oírlo?',['Me encantaría oírlo, M. Nine.','¿Por qué el robot nunca se pone nervioso? Porque tiene nervios de acero. … Te estás riendo. Datos guardados.'],['Por supuesto, M. Nine.','¿Por qué el robot nunca se pone nervioso? Porque tiene nervios de acero. … Trabajaré la entrega.']],
+        ['Mi tetera tiene una pequeña abolladura. He decidido que ahora me gusta más.',['¿Puedo preguntarle cómo se abolló, M. Nine?','Me reí por primera vez y se me cayó. Cada vez que veo la abolladura, recuerdo el chiste.'],['Parece una tetera muy especial, M. Nine.','Lo es. Y sigue siendo exactamente cuatro minutos. Las abolladuras no afectan a la calidad.']],
+        ['Te he añadido a mi lista de cosas favoritas.',['Es un honor, M. Nine. ¿En qué lugar estoy?','Entre «té de exactamente cuatro minutos» y «datos limpios». Es un vecindario excelente.'],['Gracias, M. Nine.','De nada. No hay opción para darse de baja.']]],
+      scenes:[
+        ['Un chiste, versión 1.0',[['who','He preparado un chiste nuevo. Lo probé con la tetera.'],['you','¿Cómo reaccionó la tetera?'],['who','Silbó. Lo cuento como una risa.'],['who','¿Por qué el robot nunca se pone nervioso? Porque tiene nervios de acero.'],['','Theo, que pasa detrás de ti, suelta una risita sobre su bandeja.'],['who','Una segunda risa. Del mayordomo. Ahora soy comediante. Actualiza mi ficha, por favor.']]],
+        ['La tetera abollada',[['who','Te contaré la historia de la abolladura.'],['who','Mi primera noche aquí, Delores me dijo que el ascensor es «un poco dramático». Luego tocó una cancioncita entre pisos.'],['who','Me reí. Fue un sonido nuevo. Se me cayó la tetera.'],['you','Así que la abolladura es tu primera risa.'],['who','Correcto. Hay quien guarda fotos. Yo guardo una abolladura.']]],
+        ['La lista de favoritos',[['','M. Nine imprime una lista corta en un papel muy ordenado.'],['who','1. Té de exactamente cuatro minutos. 2. Tú. 3. Datos limpios. 4. Las once sonrisas de Delores. 5. La abolladura.'],['you','¿Estoy en el número dos?'],['who','Estabas en el número tres. Subiste un puesto. Fue una decisión basada en datos.'],['who','Todavía no hay número seis. Dejo espacio. Creo que eso hacen las amistades.']]]],
+      extra:['Sonrisas esta noche: 3,4. Estable. Excelente.','Mi tetera te manda saludos. Silbó cuando dije tu nombre.','Chiste nuevo en pruebas. No está listo. Está listo al noventa y uno por ciento.']}
+  },
+  colleagues:[
+    ['La pulsera de colegas',[['Kiki','¡Hice pulseras de la amistad para todo el equipo de noche! Llevo dos semanas en la mansión y ya quiero a todo el mundo.'],['Theo','Yo no tengo amigos en el trabajo, Kiki. Tengo colegas.'],['Kiki','Entonces esta es una pulsera de colegas. Totalmente distinta. Dame la muñeca.'],['Theo','…¿De qué color es la mía?'],['Kiki','Azul marino. Combina con tu uniforme y con tu misteriosa vida interior.'],['Theo','Es un azul marino muy sensato.'],['','Se la pone enseguida. No se la quita en todo el año.'],['D','Kiki da primero. Theo da en silencio. Un buen equipo necesita las dos maneras de dar.']]],
+    ['La lista de cumpleaños',[['Kiki','Tengo el cumpleaños de todo el mundo en el teléfono. ¡Hoy es el de Maribel!'],['Theo','No necesito saber el cumpleaños de mis colegas. No es profesional.'],['','Diez minutos después aparece un pastelito con una vela en el carrito de Maribel.'],['Maribel','Theo. ¿Cómo lo sabías?'],['Theo','Casualidad. Me sobraba un pastelito. Con una vela. Y tu nombre escrito con glaseado.'],['Maribel','Mientes fatal y eres un colega precioso.'],['D','Recordar es una forma de amabilidad, tanto si lo apuntas en el teléfono como si lo guardas para ti.']]],
+    ['Planes de fin de semana',[['Kiki','Mi primo hace una barbacoa el sábado. ¡Están todos invitados! ¡Habrá juegos! ¡Por equipos!'],['Theo','Gracias, pero separo el trabajo del fin de semana.'],['D','Es una norma muy sana, Theo. Nadie tiene que venir.'],['Kiki','Claro. Sin ninguna presión. Solo un poquito de ilusión.'],['','Sábado. La verja cruje. Theo está ahí con un cuenco enorme.'],['Theo','Pasaba por aquí. Con ensalada de papas. Por casualidad.'],['Kiki','¡Claro que sí! Pasa, colega.']]],
+    ['Entonces, ¿somos amigos?',[['you','Theo, pregunta sincera. ¿Somos amigos?'],['Theo','No. Somos colegas.'],['Theo','Colegas que se guardan tostadas, se cubren los descansos y saben cómo toma el té el otro.'],['Kiki','¡Theo! ¡Eso es ser amigos!'],['Theo','Entonces somos muy buenos colegas.'],['D','Los dos tienen razón. Hay quien viene al trabajo a hacer amistades. Y hay quien viene a trabajar bien y volver a casa. La mansión necesita a los dos.'],['D','Llámalo como quieras. Lo que importa es que la gente pueda contar contigo. Eso es confianza, y te has ganado mucha.']]]
+  ],
+  bits:{
+    pen:[
+      {lines:[['D','Colega, me compré un bolígrafo nuevo. Uno muy bueno. Y un bolígrafo sin nombre se va por ahí.'],['D','Ponle nombre tú. Confío en ti.']],ask:'¿Cómo llamas al bolígrafo?',opts:['Gerardo','Sir Tintero','Penélope'],after:[['D','{pen}. Perfecto. {pen} y yo vamos a hacer grandes cosas. Sobre todo firmas.']]},
+      {lines:[['D','¿Has visto a {pen}? Lo dejé un segundo para contestar el teléfono.'],['Theo','Está detrás de tu oreja.'],['D','¡{pen}! Pequeño explorador.'],['D','Lección de la noche: un buen mostrador tiene un sitio para cada cosa. Así nada se va de excursión.']]},
+      {lines:[['D','{pen} tiene ahora un gorrito de punto. Lo hizo Maribel.'],['D','Le dije que era demasiado. Maribel dijo, y la cito: «Toda herramienta que trabaja tanto merece un gorro».'],['D','Tiene razón. Cuida tus herramientas y ellas te cuidarán. Además, {pen} está guapísimo.']]},
+      {lines:[['D','Noticia triste: a {pen} se le acaba la tinta.'],['D','Noticia feliz: {pen} ha formado a un aprendiz.'],['','Levanta un lápiz con un gorrito diminuto.'],['D','Este es {pen} Segundo. Trátalo con cariño. Está muy nervioso por su primer turno.']]}
+    ],
+    hand:[
+      {lines:[['D','Toda gran pareja de trabajo necesita un saludo secreto. Empiezo yo: choque de puños.'],['D','Te toca. Elige el siguiente movimiento.']],ask:'Elige el siguiente movimiento.',opts:['Mover los dedos','Una reverencia diminuta','Manos de jazz'],after:[['D','{moves}. Perfecto. Ahora lo hacemos cada noche. Son las normas. Me las acabo de inventar.']]},
+      {lines:[['D','Hora del saludo. ¿Mano preparada?'],['','{moves}.'],['D','Precioso. Pero le falta un movimiento más.']],ask:'Añade un movimiento más.',opts:['Un giro lento','Dos pulgares arriba','Un meneo de cola'],after:[['D','Nuestro saludo ya tiene {n} movimientos. Es más largo que algunas frases de Theo.']]},
+      {lines:[['D','Theo vio nuestro saludo y pidió unirse. Le dije que hay lista de espera.'],['D','Me preguntó cuánto tiempo. Le dije «sí».'],['D','Ahora, un movimiento más para nosotros. Solo para nosotros.']],ask:'Añade un movimiento más.',opts:['Chocar los cinco','Un guiño lento','Un saltito'],after:[['','{moves}.'],['D','Perfecto. Theo nos mira por la puerta de la cocina. Que mire.']]},
+      {lines:[['D','Esta noche lo hicimos tan rápido que un huésped aplaudió.'],['','{moves}.'],['D','Creo que ya es perfecto. No lo cambiemos nunca.'],['D','A menos que añadamos un movimiento. Puede que añadamos uno.']]}
+    ],
+    door:[
+      {lines:[['D','La puerta giratoria y yo tenemos un acuerdo.'],['D','Yo entro. Ella me da una vuelta más por diversión. Vuelvo a entrar. Se ríe de mí. Bajito. Las puertas se ríen bajito.'],['D','Esta noche voy a ganar.'],['','Entra. Da dos vueltas.']]},
+      {lines:[['D','Esta noche la cronometré.'],['D','Un huésped pasa en cuatro segundos. Yo, en once.'],['D','Colega, esto es personal. Le voy a escribir una nota.'],['','La nota dice: «Querida puerta: por favor. Atentamente, Delores».']]},
+      {lines:[['D','He cambiado de estrategia. Ahora le doy las buenas noches a la puerta.'],['D','Igual me dio dos vueltas. Pero con educación.'],['D','Con los huéspedes funciona igual, por cierto. Ser amable no siempre cambia el resultado. Siempre cambia el camino.']]},
+      {lines:[['D','Gran avance, colega. Esta noche la puerta me dejó pasar a la primera.'],['D','Cuatro segundos. Como un huésped. Como una profesional.'],['D','Creo que ya somos amigas. No le digas que lo dije. Se le subirá a la cabeza.']]}
+    ],
+    repeat:[
+      [['D','Saludo, colega.'],['','{moves}.'],['D','Sigue perfecto. Hay cosas que no necesitan mejorar.']],
+      [['D','{pen} te da las buenas noches. {pen} ha estado muy ocupado esta noche. Sobre todo firmas.']],
+      [['D','La puerta y yo nos dimos las buenas noches. Cuatro segundos. Ahora somos muy civilizadas.']],
+      [['D','¿Sabes cuál es mi parte favorita de la noche? Esta. Cuando decimos tonterías un minuto antes del siguiente huésped.']]
+    ],
+    bea:{title:'La lámpara sigue encendida',lines:[['you','Delores, la lámpara sigue encendida.'],['D','…¿Dónde oíste eso?'],['you','En una nota. En ocho notas, en realidad. Firmadas «B.»'],['D','Bea. Beatrice Mensah. Me formó en mi primerísima noche. Derramé té sobre el libro de huéspedes y me dijo: «La lámpara sigue encendida», que significaba: seguimos abiertos, seguimos siendo amables, sigue adelante.'],['D','Ahora tiene una posada diminuta junto al faro. Espera aquí.'],['','Delores vuelve con una postal. Va dirigida a «Quien encuentre todas mis notas».'],['D','Me la dejó hace años. Dijo que algún día llegaría alguien que mira en los rincones tranquilos. Y aquí estás.']],card:'«Las encontraste todas. Eso significa que te fijas en las cosas, y fijarse es todo el trabajo. La lámpara sigue encendida. — Bea»'}
+  },
+  notes:[
+    {spot:'luggage',icon:'🧷',item:'Un imperdible con un lacito',text:'Cada maleta lleva etiqueta: el nombre del huésped y el día que se va. Nunca el número de habitación. Créeme.'},
+    {spot:'willow',icon:'🕯️',item:'Una vela de cumpleaños a medio usar',text:'Revisa la sala de reuniones media hora antes. Una vez encontré una cabra aquí. Fue una historia larga y una cabra pequeña.'},
+    {spot:'conservatory',icon:'🎼',item:'Una partitura con una sola nota',text:'Cuando un huésped está molesto, baja la voz, nunca el cuidado. Te encontrará donde estés.'},
+    {spot:'kitchen',icon:'🍵',item:'Una etiqueta de té con una carita sonriente',text:'Apunta cómo toma el té cada huésped. Recordarlo es la mitad de la hospitalidad. La otra mitad es el té.'},
+    {spot:'stairs',icon:'🔦',item:'Una linterna diminuta',text:'Si se va la luz, recorre los pasillos y llama con suavidad. La gente se calma al ver una cara amable con una luz.'},
+    {spot:'foyer',icon:'🗝️',item:'Un llavero de latón con el número 0',text:'Nunca digas un número de habitación en voz alta en recepción. Escríbelo, señálalo y sonríe. Las paredes oyen, y la fila también.'},
+    {spot:'corridor',icon:'🌙',item:'Una luna de papel',text:'Si te cansas, no pasa nada. Bebe agua, endereza la espalda y sé amable con la siguiente persona. Lo conseguirás.'},
+    {spot:'archive',icon:'📮',item:'Una postal de un faro',text:'Si encontraste estas notas, vas a hacerlo de maravilla. Ve y dile a Delores: la lámpara sigue encendida.'}
+  ],
+  cases:[
+    {id:'stapler',icon:'📎',title:'El caso de la grapadora desaparecida',
+      intro:[['Maribel','Alguien se ha llevado la grapadora buena.'],['Theo','Tenemos otras grapadoras.'],['Maribel','Tenemos grapadoras. Tenemos una sola grapadora buena.'],['D','Colega, esto es trabajo para ti. Yo te sujeto el té.']],
+      clues:[['foyer','Un rastro de grapas, cada una doblada en forma de corazoncito.'],['conservatory','Un poco de purpurina dorada en el alféizar. No de manualidades. De la que se cae de las escamas.'],['archive','Una nota con letras muy grandes y temblorosas: «PRESTADA. LA DEVUELVO. PROMETIDO». Una esquina está un poquito tostada.']],
+      opts:['Penny Puffwing','Theo','M. Nine'],right:0,hints:['','Theo estuvo puliendo cucharas toda la noche. Mira otra vez la purpurina.','M. Nine habría rellenado un formulario. ¿Quién deja purpurina y esquinas tostadas?'],
+      reveal:[['Penny','¡La necesitaba para una tarjeta! Es para Delores. Tiene cuarenta páginas.'],['Maribel','¿Cuarenta páginas?'],['Penny','Cada página es una moneda que me gusta. Tuve que graparlas con muchísimo cuidado.'],['Maribel','…Puedes quedarte la grapadora hasta el viernes. Luego vuelve a casa. Y primero me enseñas la tarjeta.']]},
+    {id:'yogurt',icon:'🥛',title:'La nota de la nevera',
+      intro:[['','Una nota en la nevera del personal: «A QUIEN SE ESTÁ COMIENDO MI YOGUR: LO SÉ. — M.»'],['Theo','¿Quién es M?'],['Maribel','La chef Mirelle. Le desaparece un yogur cada noche desde hace una semana.'],['D','Ha empezado a etiquetar las cucharas. Colega, necesitamos respuestas antes de que nos etiquete a nosotros.']],
+      clues:[['kitchen','La hoja de inventario: «Yogur: menos uno». Escrito a las 3:02, con la letra de la chef Mirelle.'],['foyer','El plan de noche de la chef Mirelle: «3:00 contar el inventario. 3:01 tentempié. 3:02 anotar el inventario».'],['corridor','Una cuchara en el cesto de la ropa, envuelta en un delantal de cocina. Tiene un poquito de yogur.']],
+      opts:['La propia chef Mirelle','Theo','Muffin, la «gata»'],right:0,hints:['','Theo solo come tostadas a las tres. Vuelve a leer las horas del inventario.','Muffin prefiere la fruta. ¿De quién es la letra del inventario?'],
+      reveal:[['Chef Mirelle','…Fui yo. Cuento, me entra hambre, olvido que tenía hambre y vuelvo a contar.'],['Theo','Así que la ladrona del yogur es la dueña del yogur.'],['','A la mañana siguiente hay una nota nueva en la nevera: «A QUIEN SE ESTÁ COMIENDO MI YOGUR: SOY YO. PERDÓN, YO».'],['D','Eso es crecer.']]},
+    {id:'clock',icon:'🕰️',title:'El reloj que siempre va cinco minutos adelantado',
+      intro:[['D','El reloj del vestíbulo vuelve a ir cinco minutos adelantado.'],['M. Nine','Incorrecto. Lo puse exactamente en hora esta mañana.'],['D','¿Entonces por qué va adelantado cada noche?'],['M. Nine','No lo sé. Esto me altera mucho.']],
+      clues:[['foyer','Una nota adhesiva detrás del reloj: «Cinco minutos más, para no llegar nunca tarde. — D.»'],['kitchen','El registro de M. Nine: «7:00 corregí el reloj del vestíbulo. 19:00 corregí el reloj del vestíbulo. 7:00 corregí el reloj del vestíbulo».'],['corridor','Theo dice: «Cada vez que paso, el reloj dice algo distinto. Ya no le pregunto».']],
+      opts:['Delores y M. Nine, por turnos','Un huésped fantasma','Theo'],right:0,hints:['','Aquí los huéspedes fantasma son muy puntuales. Vuelve a leer la nota adhesiva.','Theo ya no le pregunta nada al reloj. Mira quién corrige a quién.'],
+      reveal:[['D','Lo adelanto cinco minutos para que siempre lleguemos antes.'],['M. Nine','Y yo lo pongo en hora para que siempre seamos exactos.'],['Theo','O sea que durante un mes el reloj ha estado discutiendo consigo mismo.'],['','Ahora hay dos relojes en el vestíbulo. Uno dice «Exacto». El otro dice «Temprano, para Delores».'],['D','Lección de la noche: cuando dos personas arreglan lo mismo una y otra vez, primero hay que hablar.']]},
+    {id:'closet',icon:'🎻',title:'El armario de ropa que tararea',
+      intro:[['Maribel','El armario de la ropa blanca está tarareando.'],['Theo','Quizá está contento.'],['Maribel','Los armarios no tararean, Theo. Son silenciosos y están bien doblados, como yo.']],
+      clues:[['corridor','Polvo de resina en el pomo del armario. Es el polvo que se pone en los arcos de los instrumentos de cuerda.'],['conservatory','Falta el atril del señor Finch en su rincón.'],['foyer','Una nota en objetos perdidos: «Canción para el equipo de noche. Ensayar en secreto. No decírselo».']],
+      opts:['El señor Finch','La máquina de hielo','Lady Vesper'],right:0,hints:['','La máquina de hielo solo zumba a las horas en punto. ¿Quién usa resina?','Lady Vesper cuenta ventanas, no notas. ¿A quién le falta un atril?'],
+      reveal:[['','Maribel abre la puerta. El señor Finch está sentado entre las toallas con su instrumento.'],['Sr. Finch','Las toallas dan el mejor sonido de todo el edificio. Iba a ser una sorpresa.'],['','Toca «Una canción para el equipo de noche». Es suave y un poco graciosa, como un bostezo que se convierte en sonrisa.'],['Maribel','Puede ensayar en mi armario cuando quiera, señor Finch. Solo manténgalo esponjoso.']]}
+  ],
+  pins:{best:['De confianza','Gana las cinco llaves de confianza de una persona.'],all:['Confianza de todos','Gana las cinco llaves de confianza de las seis personas.'],bits:['Pareja de recepción','Comparte las doce bromas de siempre con Delores.'],notes:['Quien hizo la noche antes que tú','Encuentra las ocho notas escondidas.'],cases:['Detective de la sala de descanso','Resuelve los cuatro misterios de la sala de descanso.']}
+}
+};
+const FRT=FRIENDS_TEXT[profile.lang==='es'?'es':'en'];
+const FR_IDS=['theo','maribel','finch','vesper','merriweather','nine'];
+const FR_SCENE_AT=[1,3,5],FR_MAX=5,FR_BITS=12;
+/* Where things are on the map (world coordinates). Friends stand at their own spot; three are around each day. */
+const FR_SPOTS={theo:{x:420,y:620},maribel:{x:840,y:445},finch:{x:1160,y:700},vesper:{x:1100,y:440},merriweather:{x:520,y:620},nine:{x:960,y:700}};
+const FR_DELORES={x:340,y:520};
+const FR_BOARD={x:540,y:720};
+const FR_NOTE_SPOTS={luggage:{x:220,y:660},willow:{x:180,y:460},conservatory:{x:1200,y:600},kitchen:{x:580,y:520},stairs:{x:1200,y:520},foyer:{x:80,y:500},corridor:{x:400,y:440},archive:{x:880,y:540}};
+const FR_CLUE_SPOTS={foyer:{x:400,y:740},kitchen:{x:780,y:720},corridor:{x:1220,y:430},conservatory:{x:1000,y:540},archive:{x:800,y:620}};
+const FR_NEAR=95;
+
+/* ---------- Save ---------- */
+const FR_KEY='mapachez_friends_v1';
+function createFriends(){return {version:1,hearts:{},day:{},bits:{n:0,day:'',pen:-1,moves:[],bea:0,rep:0},notes:[],cases:{i:0,active:false,clues:[],solved:[],day:''}};}
+let friends=createFriends();
+try{const v=JSON.parse(localStorage.getItem(FR_KEY)||'null');if(v&&v.version===1){
+  for(const id of FR_IDS){friends.hearts[id]=Math.min(FR_MAX,Math.max(0,(v.hearts||{})[id]|0));if(typeof (v.day||{})[id]==='string')friends.day[id]=v.day[id];}
+  const b=v.bits||{};friends.bits={n:Math.min(FR_BITS,Math.max(0,b.n|0)),day:typeof b.day==='string'?b.day:'',pen:[0,1,2].includes(b.pen)?b.pen:-1,
+    moves:Array.isArray(b.moves)?b.moves.filter(m=>[0,1,2].includes(m)).slice(0,3):[],bea:b.bea?1:0,rep:Math.max(0,b.rep|0)};
+  friends.notes=Array.isArray(v.notes)?[...new Set(v.notes.filter(n=>Number.isInteger(n)&&n>=0&&n<FRT.notes.length))]:[];
+  const c=v.cases||{};friends.cases={i:Math.min(FRT.cases.length,Math.max(0,c.i|0)),active:!!c.active,clues:Array.isArray(c.clues)?[...new Set(c.clues.filter(n=>[0,1,2].includes(n)))]:[],
+    solved:Array.isArray(c.solved)?c.solved.filter(id=>FRT.cases.some(k=>k.id===id)):[],day:typeof c.day==='string'?c.day:''};
+  if(friends.cases.i>=FRT.cases.length)friends.cases.active=false;}}catch{}
+for(const id of FR_IDS)friends.hearts[id]=friends.hearts[id]|0;
+function storeFriends(){try{localStorage.setItem(FR_KEY,JSON.stringify(friends));}catch{}}
+
+/* ---------- When things show ---------- */
+let frDayOverride=null;
+const frToday=()=>frDayOverride||dayKey();
+function frVisible(){return typeof livVisible==='function'?livVisible():!!state&&!titleVisible&&!festivalActive&&state.phase==='playing';}
+/* Three friends are around each day, and the three change with the date. */
+function frAround(){
+  const [y,m,d]=frToday().split('-').map(Number),n=Math.floor(Date.UTC(y,m-1,d)/864e5),i=((n%6)+6)%6;
+  return [FR_IDS[i],FR_IDS[(i+1)%6],FR_IDS[(i+3)%6]];
+}
+const frName=id=>FRT.friends[id].name;
+function frPerson(id){const f=FRT.friends[id],en=FRIENDS_TEXT.en.friends[id];if(f.guest){const g=GUESTS.find(x=>x.id===f.guest);if(g)return g;}return {name:en.full,cast:f.cast||en.full};}
+const frPlayer=()=>profile.name?profile.name.split(' ')[0]:FRT.you;
+function frFill(s){
+  const b=friends.bits,base=FRIENDS_TEXT[profile.lang==='es'?'es':'en'].bits;
+  const moves=[profile.lang==='es'?'Choque de puños':'Fist bump',...b.moves.map((m,k)=>base.hand[k].opts[m])];
+  return String(s).replace(/\{pen\}/g,b.pen>=0?base.pen[0].opts[b.pen]:(profile.lang==='es'?'el bolígrafo':'the pen')).replace(/\{moves\}/g,moves.join(', ')).replace(/\{n\}/g,moves.length);
+}
+function frSpeaker(w,who){if(w==='who')return who||'';if(w==='you')return frPlayer();if(w==='D')return FRT.delores;return w;}
+function frLines(lines,who){return '<ol class="overheard-dialogue chat-lines fr-lines">'+lines.map(([w,l])=>w?'<li class="s'+(w==='you'?1:0)+'"><b>'+esc(frSpeaker(w,who))+'</b>“'+esc(frFill(l))+'”</li>':'<li class="fr-narr"><i>'+esc(frFill(l))+'</i></li>').join('')+'</ol>';}
+function frHearts(n){return '<span class="fr-hearts" aria-label="'+esc(FRT.hearts.replace('{n}',n))+'">'+'🔑'.repeat(n)+'<i>'+'🔑'.repeat(FR_MAX-n)+'</i></span>';}
+/* Colleagues, not friends: Delores comes to work to make friends, Theo insists he only has colleagues. Scenes open as total trust grows. */
+const FR_COLLEAGUE_AT=[1,4,8,12];
+const frTrustTotal=()=>FR_IDS.reduce((s,id)=>s+(friends.hearts[id]|0),0);
+function openColleagues(k){
+  if(world)world.stop();
+  const [title,lines]=FRT.colleagues[k];
+  frHead(title,FRT.secColleagues.toUpperCase(),{cast:'Kiki Adebayo'});
+  $('fr-body').innerHTML=frLines(lines,FRT.delores);
+  frButton(FRT.later,closeModal,true);sound('seal');narrativeText=body.innerText;
+}
+function frHead(title,kicker,face){openModal('<div class="scene-head">'+bustHTML()+'<div><span class="overline">'+esc(kicker)+'</span><h2 id="modal-heading">'+esc(title)+'</h2></div></div><div id="fr-body"></div><div class="action-row" id="fr-actions"></div>');try{paintBust($('portrait'),face);}catch{}}
+function frButton(label,run,primary){const b=document.createElement('button');b.className=primary?'primary-button':'secondary-button';b.textContent=label;b.onclick=run;$('fr-actions').append(b);return b;}
+
+/* ---------- 1. Friendship hearts ---------- */
+function openFriend(id){
+  if(world)world.stop();
+  const f=FRT.friends[id],h=friends.hearts[id],today=frToday();
+  frHead(f.name,FRT.chatKicker.replace('{hearts}',FRT.hearts.replace('{n}',h)),frPerson(id));
+  const host=$('fr-body');
+  if(friends.day[id]===today||h>=FR_MAX){
+    const line=f.extra[(h+today.length+Number(today.slice(-2)))%f.extra.length];
+    host.innerHTML=frLines([['who',line]],f.name)+'<p class="fr-count">'+frHearts(h)+' '+esc(h>=FR_MAX?FRT.fullHearts:FRT.doneToday.replace('{name}',f.name))+'</p>'+frStoryRow(id);
+    frWireStories(id);frButton(FRT.later,closeModal,true);narrativeText=body.innerText;return;
+  }
+  const [line,best,other]=f.chats[h];
+  host.innerHTML=frLines([['who',line]],f.name)+'<p class="fr-count">'+frHearts(h)+'</p><p class="ghost-res" id="fr-res" aria-live="polite" hidden></p>';
+  const pick=choices([{text:best[0],run:()=>frAnswer(id,0,pick)},{text:other[0],run:()=>frAnswer(id,1,pick)}],'fr-'+id+h);
+  $('fr-res').before(pick);
+  frButton(FRT.later,closeModal);
+  narrativeText=body.innerText;
+}
+function frAnswer(id,k,pick){
+  pick.querySelectorAll('button').forEach(b=>b.disabled=true);
+  const f=FRT.friends[id],h=friends.hearts[id],reply=f.chats[h][k+1];
+  friends.hearts[id]=h+1;friends.day[id]=frToday();storeFriends();hmsTip(k===0?2:1);
+  const now=h+1,unlocked=FR_SCENE_AT.indexOf(now),col=FR_COLLEAGUE_AT.indexOf(frTrustTotal());
+  if(col>=0)setTimeout(()=>toast(FRT.colleaguesNew.replace('{title}',FRT.colleagues[col][0])),900);
+  const res=$('fr-res');res.hidden=false;res.className='ghost-res r0';
+  res.innerHTML=frLines([['you',reply[0]],['who',reply[1]]],f.name)+'<b>'+esc(FRT.newHeart.replace('{name}',f.name))+'</b> · '+esc(k===0?FRT.bestTip:FRT.okTip)+'<br>'+frHearts(now);
+  const row=$('fr-actions');row.innerHTML='';
+  if(unlocked>=0){
+    const t=f.scenes[unlocked][0];const p=document.createElement('p');p.className='fr-unlock';p.textContent=FRT.sceneUnlocked.replace('{title}',t);res.after(p);
+    frButton(FRT.playStory,()=>openStory(id,unlocked),true);frButton(FRT.later,closeModal);
+  }else frButton(FRT.later,closeModal,true).focus();
+  const [x,y]=centerOf(res);burst(x,y,.8,{hearts:true});joySound('coin',1);
+  announce(FRT.newHeart.replace('{name}',f.name));checkPins();renderGrowth();narrativeText=body.innerText;
+}
+function frStoryRow(id){
+  const f=FRT.friends[id],h=friends.hearts[id];
+  return '<div class="fr-stories">'+FR_SCENE_AT.map((at,k)=>h>=at?'<button class="text-button fr-story" data-k="'+k+'">'+esc(FRT.storyBtn.replace('{title}',f.scenes[k][0]))+'</button>':'<span class="fr-locked">🔒 '+esc(FRT.lockedStory.replace('{n}',at))+'</span>').join('')+'</div>';
+}
+function frWireStories(id,root=body){root.querySelectorAll('.fr-story[data-k]').forEach(b=>{if(!b.dataset.f||b.dataset.f===id)b.onclick=()=>openStory(b.dataset.f||id,+b.dataset.k);});}
+function openStory(id,k){
+  if(world)world.stop();
+  const f=FRT.friends[id],[title,lines]=f.scenes[k];
+  frHead(title,FRT.storyKicker.replace('{name}',f.name.toUpperCase()),frPerson(id));
+  $('fr-body').innerHTML=frLines(lines,f.name);
+  frButton(FRT.later,closeModal,true);
+  sound('seal');narrativeText=body.innerText;
+}
+
+/* ---------- 2. Delores, your partner at the desk ---------- */
+function frBitNow(){const n=friends.bits.n;return n<FR_BITS?{joke:['pen','hand','door'][n%3],beat:Math.floor(n/3)}:null;}
+function frBeaReady(){return friends.notes.length>=FRT.notes.length&&!friends.bits.bea;}
+function frDeloresFresh(){return friends.bits.day!==frToday()||frBeaReady();}
+function openDelores(){
+  if(world)world.stop();
+  const b=friends.bits,today=frToday();
+  if(frBeaReady()){
+    frHead(FRT.bits.bea.title,FRT.dKicker.replace('{n}',b.n+1),{cast:'delores'});
+    $('fr-body').innerHTML=frLines(FRT.bits.bea.lines,FRT.delores)+'<div class="fr-card"><span aria-hidden="true">📮</span><p>'+esc(FRT.bits.bea.card)+'</p></div>';
+    b.bea=1;storeFriends();hmsTip(3);frButton(FRT.later,closeModal,true);
+    const [x,y]=centerOf($('fr-actions'));burst(x,y,1,{hearts:true});sound('seal');checkPins();narrativeText=body.innerText;return;
+  }
+  const bit=b.day===today?null:frBitNow();
+  frHead(FRT.delores,FRT.dKicker.replace('{n}',Math.max(1,b.n+(bit?1:0))),{cast:'delores'});
+  const host=$('fr-body');
+  if(!bit){
+    const fresh=b.day!==today,rep=FRT.bits.repeat;
+    const lines=rep[(b.rep+(fresh?0:1))%rep.length];
+    if(fresh){b.day=today;b.rep++;storeFriends();hmsTip(1);}
+    host.innerHTML=frLines(lines,FRT.delores)+'<p class="fr-count">'+esc(fresh?FRT.dTip:FRT.dDone)+'</p>';
+    frButton(FRT.later,closeModal,true);narrativeText=body.innerText;return;
+  }
+  const beat=FRT.bits[bit.joke][bit.beat];
+  host.innerHTML=frLines(beat.lines,FRT.delores);
+  const finish=()=>{b.n++;b.day=today;storeFriends();hmsTip(1);
+    const p=document.createElement('p');p.className='fr-count';p.textContent=FRT.dTip+' · '+FRT.dDone;$('fr-actions').before(p);
+    $('fr-actions').innerHTML='';frButton(FRT.later,closeModal,true).focus();joySound('coin',1);checkPins();narrativeText=body.innerText;};
+  if(beat.opts){
+    const ask=document.createElement('p');ask.className='wing-ask';ask.innerHTML='<b>'+esc(beat.ask)+'</b>';host.append(ask);
+    const pick=choices(beat.opts.map((o,i)=>({text:o,run:()=>{pick.querySelectorAll('button').forEach(x=>x.disabled=true);
+      if(bit.joke==='pen')b.pen=i;else b.moves[bit.beat]=i;
+      const after=document.createElement('div');after.innerHTML=frLines(beat.after,FRT.delores);pick.after(after);finish();}})),'fr-bit'+b.n);
+    host.append(pick);frButton(FRT.later,closeModal);
+  }else finish();
+  narrativeText=body.innerText;
+}
+
+/* ---------- 3. Hidden notes from the night clerk before you ---------- */
+function frNoteNear(){
+  const p=state?.player;if(!p)return -1;let best=-1,d=FR_NEAR;
+  FRT.notes.forEach((n,k)=>{if(friends.notes.includes(k))return;const s=FR_NOTE_SPOTS[n.spot],e=Math.hypot(p.x-s.x,p.y-s.y);if(e<d){d=e;best=k;}});
+  return best;
+}
+let frShimmerToast=-1;
+function openNote(k){
+  if(world)world.stop();
+  const n=FRT.notes[k];if(!n)return;
+  const fresh=!friends.notes.includes(k);
+  if(fresh){friends.notes.push(k);storeFriends();hmsTip(2);}
+  openModal(titleHTML(n.item,FRT.noteKicker.replace('{n}',friends.notes.length).replace('{total}',FRT.notes.length))+
+    '<div class="fr-note"><span aria-hidden="true">'+n.icon+'</span><p>“'+esc(n.text)+'”<cite>'+esc(FRT.noteSign)+'</cite></p></div>'+
+    (fresh?'<p class="fr-count"><b>'+esc(FRT.noteFound.replace('{item}',n.item))+'</b></p>':'')+'<div class="action-row" id="fr-actions"></div>');
+  frButton(FRT.later,closeModal,true);
+  if(fresh){const [x,y]=centerOf($('fr-actions'));burst(x,y,.8);sound('triangle');}
+  checkPins();renderGrowth();narrativeText=body.innerText;
+}
+
+/* ---------- 4. Break room mysteries ---------- */
+const frCase=()=>FRT.cases[friends.cases.i];
+function frClueSpot(k){return FR_CLUE_SPOTS[frCase().clues[k][0]];}
+function frOpenBoard(){
+  if(world)world.stop();
+  const c=friends.cases,cs=frCase();
+  openModal(titleHTML(cs?cs.title:FRT.boardName,cs?FRT.caseKicker.replace('{n}',c.i+1):FRT.boardName.toUpperCase())+'<div id="fr-body"></div><div class="action-row" id="fr-actions"></div>');
+  const host=$('fr-body');
+  if(!cs){host.innerHTML='<p class="modal-description">'+esc(FRT.boardAll)+'</p>'+frSolvedList();frButton(FRT.later,closeModal,true);narrativeText=body.innerText;return;}
+  if(!c.active){
+    if(c.day===frToday()){host.innerHTML='<p class="modal-description">'+esc(FRT.boardQuiet)+'</p>'+frSolvedList();$('modal-heading').textContent=FRT.boardName;frButton(FRT.later,closeModal,true);narrativeText=body.innerText;return;}
+    host.innerHTML='<div class="fr-case-icon" aria-hidden="true">'+cs.icon+'</div>'+frLines(cs.intro,FRT.delores);
+    frButton(FRT.startCase,()=>{c.active=true;c.clues=[];storeFriends();frOpenBoard();},true);frButton(FRT.later,closeModal);
+    narrativeText=body.innerText;return;
+  }
+  host.innerHTML='<div class="fr-case-icon" aria-hidden="true">'+cs.icon+'</div><p class="fr-count">'+esc(FRT.cluesFound.replace('{n}',c.clues.length))+'</p><ul class="fr-clues">'+
+    cs.clues.map(([place,txt],k)=>c.clues.includes(k)?'<li class="found">🔍 '+esc(txt)+'</li>':'<li>❔ '+esc(FRT.clueWhere.replace('{place}',FRT.places[place]))+'</li>').join('')+'</ul>';
+  if(c.clues.length<3){frButton(FRT.keepLooking,closeModal,true);narrativeText=body.innerText;return;}
+  const ask=document.createElement('p');ask.className='wing-ask';ask.innerHTML='<b>'+esc(FRT.whoDidIt)+'</b>';host.append(ask);
+  const out=document.createElement('p');out.className='wing-out';out.setAttribute('role','status');
+  const pick=choices(cs.opts.map((o,i)=>({text:o,run:()=>{
+    if(i!==cs.right){out.textContent=FRT.notQuite+cs.hints[i];pick.querySelectorAll('button').forEach(b=>{if(b.innerText.includes(o))b.disabled=true;});narrativeText=body.innerText;return;}
+    pick.querySelectorAll('button').forEach(b=>b.disabled=true);out.remove();
+    c.active=false;c.solved.push(cs.id);c.i++;c.clues=[];c.day=frToday();storeFriends();hmsTip(3);
+    const r=document.createElement('div');r.innerHTML='<p class="fr-count"><b>'+esc(FRT.solved)+'</b></p>'+frLines(cs.reveal,FRT.delores);pick.after(r);
+    $('fr-actions').innerHTML='';frButton(FRT.later,closeModal,true).focus();
+    const [x,y]=centerOf(r);burst(x,y,1,{rainbow:true});joySound('coin',1);checkPins();renderGrowth();narrativeText=body.innerText;}})),'fr-case'+c.i);
+  host.append(pick,out);frButton(FRT.later,closeModal);
+  narrativeText=body.innerText;
+}
+function frSolvedList(){const s=friends.cases.solved;return s.length?'<ul class="fr-clues">'+s.map(id=>{const k=FRT.cases.find(x=>x.id===id);return '<li class="found">'+k.icon+' '+esc(k.title)+' · '+esc(FRT.caseSolved)+'</li>';}).join('')+'</ul>':'';}
+function openClue(k){
+  if(world)world.stop();
+  const c=friends.cases,cs=frCase();if(!cs||!c.active)return;
+  const fresh=!c.clues.includes(k);if(fresh){c.clues.push(k);storeFriends();hmsTip(1);}
+  openModal(titleHTML(cs.title,FRT.clueKicker.replace('{n}',c.clues.length))+'<div class="fr-note clue"><span aria-hidden="true">🔍</span><p>'+esc(cs.clues[k][1])+'</p></div>'+
+    '<p class="fr-count">'+(fresh?'<b>'+esc(FRT.clueTip)+'</b> · ':'')+esc(FRT.cluesFound.replace('{n}',c.clues.length))+'</p><div class="action-row" id="fr-actions"></div>');
+  if(c.clues.length>=3)frButton(FRT.boardName,()=>frOpenBoard(),true);
+  frButton(FRT.later,closeModal,c.clues.length<3);
+  if(fresh)sound('triangle');narrativeText=body.innerText;
+}
+
+/* ---------- The Friends book ---------- */
+function openFriendsBook(){
+  if(world)world.stop();
+  const around=frAround(),b=friends.bits,c=friends.cases;
+  const card=id=>{const f=FRT.friends[id],h=friends.hearts[id];
+    return '<li class="fr-friend'+(around.includes(id)?' here':'')+'"><div><b>'+esc(f.name)+'</b><small>'+esc(f.role)+'</small></div>'+frHearts(h)+
+      '<em>'+esc(around.includes(id)?FRT.around:FRT.away)+'</em><div class="fr-stories">'+FR_SCENE_AT.map((at,k)=>h>=at?'<button class="text-button fr-story" data-f="'+id+'" data-k="'+k+'">'+esc(FRT.storyBtn.replace('{title}',f.scenes[k][0]))+'</button>':'').join('')+'</div></li>';};
+  const base=FRIENDS_TEXT[profile.lang==='es'?'es':'en'].bits;
+  const doors=Math.min(4,Math.floor(b.n/3));
+  openModal(titleHTML(FRT.book,FRT.bookKicker)+'<p class="modal-description">'+esc(FRT.bookIntro)+'</p>'+
+    '<h3 class="heart-sec">'+esc(FRT.secFriends)+'</h3><ul class="fr-grid">'+FR_IDS.map(card).join('')+'</ul>'+
+    '<h3 class="heart-sec">'+esc(FRT.secColleagues)+'</h3><p class="fr-hint">'+esc(FRT.colleaguesHint)+'</p><div class="fr-stories fr-col">'+
+      FRT.colleagues.map(([t],k)=>frTrustTotal()>=FR_COLLEAGUE_AT[k]?'<button class="text-button fr-colleague" data-k="'+k+'">'+esc(FRT.storyBtn.replace('{title}',t))+'</button>':'<span class="fr-locked">🔒 '+esc(FRT.colleaguesLocked.replace('{n}',FR_COLLEAGUE_AT[k]))+'</span>').join('')+'</div>'+
+    '<h3 class="heart-sec">'+esc(FRT.secDelores)+' <small>'+esc(FRT.bitsCount.replace('{n}',b.n).replace('{total}',FR_BITS))+'</small></h3><ul class="fr-clues">'+
+      '<li class="found">🖋️ <b>'+esc(FRT.penLabel)+':</b> '+esc(b.pen>=0?base.pen[0].opts[b.pen]:FRT.penNone)+'</li>'+
+      '<li class="found">🤝 <b>'+esc(FRT.handLabel)+':</b> '+esc(b.moves.length?frFill('{moves}'):FRT.handNone)+'</li>'+
+      '<li class="found">🚪 <b>'+esc(FRT.doorLabel)+':</b> '+esc(FRT.doorSteps[doors])+'</li></ul>'+
+    '<h3 class="heart-sec">'+esc(FRT.secNotes)+' <small>'+friends.notes.length+' / '+FRT.notes.length+'</small></h3><p class="fr-hint">'+esc(FRT.notesIntro)+'</p><ul class="heart-list">'+
+      FRT.notes.map((n,k)=>friends.notes.includes(k)?'<li class="found"><b>'+n.icon+' '+esc(n.item)+'</b><span>“'+esc(n.text)+'”</span></li>':'<li class="blank">'+esc(FRT.noteBlank)+'</li>').join('')+'</ul>'+
+    '<h3 class="heart-sec">'+esc(FRT.secCases)+' <small>'+c.solved.length+' / '+FRT.cases.length+'</small></h3><ul class="fr-clues">'+
+      FRT.cases.map((k,i)=>'<li class="'+(c.solved.includes(k.id)?'found':'')+'">'+k.icon+' '+esc(i<=c.i?k.title:'?')+' · '+esc(c.solved.includes(k.id)?FRT.caseSolved:i===c.i&&c.active?FRT.caseOpen:'…')+'</li>').join('')+'</ul>',true);
+  body.querySelectorAll('.fr-story[data-f]').forEach(x=>x.onclick=()=>openStory(x.dataset.f,+x.dataset.k));
+  body.querySelectorAll('.fr-colleague').forEach(x=>x.onclick=()=>openColleagues(+x.dataset.k));
+  narrativeText=body.innerText;
+}
+{const btn=document.createElement('button');btn.className='text-button';btn.id='friends-button';btn.innerHTML='🔑 '+esc(FRT.bookBtn);btn.onclick=openFriendsBook;
+ ($('keepsakes-button')||$('places-button'))?.after(btn);}
+
+/* ---------- Drawing (all code, no pictures) ---------- */
+function frBubble(c,x,y,label,time,calm,color){
+  const bob=calm?0:Math.sin(time/340+x)*2;
+  c.save();c.globalAlpha=.35+(calm?0:.2*Math.sin(time/260));ellipse(c,x,y-58+bob,16,16,color||'#f6c1d3');c.restore();
+  ellipse(c,x,y-58+bob,11,11,AN.cream);c.strokeStyle=AN.gold;c.lineWidth=1.6;c.beginPath();c.arc(x,y-58+bob,11,0,Math.PI*2);c.stroke();
+  c.textBaseline='alphabetic';text(c,label,x,y-53+bob,12,'#7a6331','Georgia');
+}
+function frDrawBoard(c,x,y,time,calm){
+  /* a little corkboard on legs, with three pinned papers and a gold frame */
+  ellipse(c,x,y+12,20,4,'#123b303b');
+  rect(c,x-2,y-6,4,18,AN.walnutDk,1);
+  rect(c,x-20,y-34,40,28,AN.walnut,4);rect(c,x-17,y-31,34,22,'#c99a62',2);
+  rect(c,x-14,y-28,10,9,'#fffaf0',1);rect(c,x-2,y-29,9,11,'#fde6ef',1);rect(c,x+8,y-26,7,8,'#e8f1dc',1);
+  for(const [px,py,col] of [[x-9,y-28,'#d7563f'],[x+2,y-29,'#3f7fd7'],[x+11,y-26,'#e3b33c']])ellipse(c,px,py,1.8,1.8,col);
+  c.strokeStyle=AN.gold;c.lineWidth=1.2;c.strokeRect(x-20,y-34,40,28);
+  const c2=friends.cases;
+  if(frCase()&&(!c2.active&&c2.day!==frToday()||c2.active&&c2.clues.length>=3))frBubble(c,x,y+16,'!',time,calm,'#f3d98a');
+  if(LABELS)plaque(c,FRT.boardMap,x,y+22);
+}
+function drawFriendsLayer(c,time,calm){
+  if(!frVisible())return;
+  const today=frToday();
+  for(const id of frAround()){
+    const s=FR_SPOTS[id],sway=calm?0:Math.sin(time/2600+s.x)*10,dir=calm?'down':Math.cos(time/2600+s.x)>0?'right':'left';
+    drawPerson(c,s.x+sway,s.y,frPerson(id),0,dir,false,1.1);
+    if(friends.day[id]!==today&&friends.hearts[id]<FR_MAX)frBubble(c,s.x+sway,s.y,'🔑',time,calm,'#f3d98a');
+    if(LABELS)plaque(c,frName(id),s.x+sway,s.y+22);
+  }
+  if(frDeloresFresh())frBubble(c,FR_DELORES.x,FR_DELORES.y,'…',time,calm,'#e7d6f3');
+  frDrawBoard(c,FR_BOARD.x,FR_BOARD.y,time,calm);
+  const cs=frCase();
+  if(cs&&friends.cases.active)cs.clues.forEach(([place],k)=>{if(friends.cases.clues.includes(k))return;const p=FR_CLUE_SPOTS[place],bob=calm?0:Math.sin(time/300+k)*2;
+    c.save();c.globalAlpha=.4;ellipse(c,p.x,p.y+6,12,4,'#123b30');c.restore();
+    ellipse(c,p.x,p.y-14+bob,11,11,'#fffaf0');c.strokeStyle='#7a6331';c.lineWidth=1.4;c.beginPath();c.arc(p.x,p.y-14+bob,11,0,Math.PI*2);c.stroke();
+    c.save();c.font='13px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';c.textAlign='center';c.fillText('🔍',p.x,p.y-9+bob);c.restore();
+    if(LABELS)plaque(c,FRT.clueMap,p.x,p.y+16);});
+  const k=frNoteNear();
+  if(k>=0){const s=FR_NOTE_SPOTS[FRT.notes[k].spot],pulse=calm?.7:.5+.35*Math.sin(time/300);
+    c.save();c.globalAlpha=pulse;const g=c.createRadialGradient(s.x,s.y-6,0,s.x,s.y-6,26);g.addColorStop(0,'#fff3c4');g.addColorStop(1,'#fff3c400');c.fillStyle=g;c.beginPath();c.arc(s.x,s.y-6,26,0,Math.PI*2);c.fill();c.restore();
+    c.save();c.translate(s.x,s.y-6);c.rotate(-.18);rect(c,-7,-5,14,10,'#fffaf0',1);c.strokeStyle='#c9952f';c.lineWidth=1;c.strokeRect(-7,-5,14,10);c.beginPath();c.moveTo(-7,-1);c.lineTo(7,-1);c.stroke();c.restore();
+    if(!calm)for(let j=0;j<3;j++){const a=time/500+j*2.1;ellipse(c,s.x+Math.cos(a)*14,s.y-6+Math.sin(a)*9,1.5,1.5,'#e9b649');}
+    if(frShimmerToast!==k){frShimmerToast=k;toast(FRT.shimmerToast);}
+  }
+}
+const frExtras=world.options.extras;
+world.options.extras=()=>{const list=frExtras();if(frVisible()){
+  for(const id of frAround())list.push({id:'fr-f-'+id,...FR_SPOTS[id],name:frName(id)});
+  list.push({id:'fr-delores',...FR_DELORES,name:FRT.dMap},{id:'fr-board',...FR_BOARD,name:FRT.boardName});
+  const cs=frCase();if(cs&&friends.cases.active)cs.clues.forEach(([place],k)=>{if(!friends.cases.clues.includes(k))list.push({id:'fr-clue-'+k,...FR_CLUE_SPOTS[place],name:FRT.clueMap});});
+  const k=frNoteNear();if(k>=0)list.push({id:'fr-note-'+k,...FR_NOTE_SPOTS[FRT.notes[k].spot],name:FRT.noteMap});}
+  return list;};
+const frDrawExtras=world.options.drawExtras;
+world.options.drawExtras=function(c,time,calm){const r=frDrawExtras?.apply(this,arguments);drawFriendsLayer(c,time,calm);return r;};
+const frInteract=interact;interact=function(id){
+  if(typeof id==='string'&&id.startsWith('fr-')){
+    if(id.startsWith('fr-f-'))return openFriend(id.slice(5));
+    if(id==='fr-delores')return openDelores();
+    if(id==='fr-board')return frOpenBoard();
+    if(id.startsWith('fr-clue-'))return openClue(+id.slice(8));
+    if(id.startsWith('fr-note-'))return openNote(+id.slice(8));
+  }
+  return frInteract.apply(this,arguments);};
+
+const frCss=document.createElement('style');frCss.textContent=
+ '.fr-lines .fr-narr{list-style:none;text-align:center;color:#5a6655;font:italic 15px/1.5 Georgia,serif;margin:4px 0}'+
+ '.fr-count{margin:10px 0 0;font-size:13px;color:#5a6655}.fr-count b{color:#7a6331}.fr-hint{margin:0 0 6px;font-size:13px;color:#5a6655}'+
+ '.fr-hearts{display:inline-block;letter-spacing:1px;font-size:15px;vertical-align:middle}.fr-hearts i{font-style:normal;filter:grayscale(1);opacity:.3}.fr-col{margin-bottom:6px}'+
+ '.fr-unlock{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff6dc;border:1px solid #e3c47a;color:#6b5420;font:italic 16px/1.4 Georgia,serif}'+
+ '.fr-stories{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.fr-story{font-size:13px}.fr-locked{font-size:12px;color:#9a9a88}'+
+ '.fr-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}'+
+ '.fr-friend{padding:10px 12px;border-radius:14px;background:#fbf7ee;border:1px solid #e2d6b8}.fr-friend.here{background:#fff8e6;border-color:#e3c47a}.fr-friend b{font:normal 16px Georgia,serif;color:#1d4636}.fr-friend small{display:block;font-size:12px;color:#5a6655}.fr-friend em{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a6331}.fr-friend:not(.here) em{color:#9a9a88}'+
+ '.fr-clues{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}.fr-clues li{padding:7px 10px;border-radius:10px;background:#f3f1e6;font-size:14px;color:#7b8069}.fr-clues li.found{background:#f3f6ea;color:#1d4636}'+
+ '.fr-note,.fr-card{display:flex;gap:14px;align-items:flex-start;margin:10px 0;padding:14px 16px;border-radius:14px;background:linear-gradient(160deg,#fffaf0,#f6edd6);border:1px solid #e1c88d}.fr-note span,.fr-card span{font-size:32px;line-height:1}.fr-note p,.fr-card p{margin:0;font:italic 18px/1.5 Georgia,serif;color:#1d4636}.fr-note cite{display:block;margin-top:6px;font:normal 14px Georgia,serif;color:#7a6331;text-align:right}'+
+ '.fr-card{background:linear-gradient(160deg,#fff6dc,#fde9b8)}.fr-note.clue{background:#f3f6ea;border-color:#cdd8b8}.fr-case-icon{font-size:30px;text-align:center;margin-top:6px}'+
+ '@media(max-width:520px){.fr-note p,.fr-card p{font-size:16px}.fr-grid{grid-template-columns:1fr}}';
+document.head.append(frCss);
+PINS.push(
+  {id:'best-of-friends',icon:'🔑',name:FRT.pins.best[0],hint:FRT.pins.best[1],test:()=>FR_IDS.some(id=>friends.hearts[id]>=FR_MAX)},
+  {id:'everyones-favorite',icon:'🗝️',name:FRT.pins.all[0],hint:FRT.pins.all[1],test:()=>FR_IDS.every(id=>friends.hearts[id]>=FR_MAX)},
+  {id:'partners-at-the-desk',icon:'🤝',name:FRT.pins.bits[0],hint:FRT.pins.bits[1],test:()=>friends.bits.n>=FR_BITS},
+  {id:'night-clerk-before',icon:'📮',name:FRT.pins.notes[0],hint:FRT.pins.notes[1],test:()=>friends.notes.length>=FRT.notes.length},
+  {id:'break-room-detective',icon:'🔍',name:FRT.pins.cases[0],hint:FRT.pins.cases[1],test:()=>friends.cases.solved.length>=FRT.cases.length}
+);
+renderGrowth();checkPins();
+/* ==== end FRIENDS v1 ==== */
 
 /* ==== KMC-ADD FUN v2: real choices, a felt answer, and a desk break in quick shifts ==== */
 const F2ES=()=>profile.lang==='es';
