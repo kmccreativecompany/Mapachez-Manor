@@ -4445,7 +4445,6 @@ function handoffView(cv,i){
 function recapLesson(initial, exit, story=false){
   const es=profile.lang==='es', tr=(a,b)=>es?b:a;
   const title=tr('The Art of the Handoff','El arte del relevo');
-  const names=es?['mañana','tarde','noche']:['morning','evening','overnight'];
   const shifts=es?['Mañana → Tarde','Tarde → Noche','Noche → Mañana']:['Morning → Evening','Evening → Overnight','Overnight → Morning'];
   const cases=es?[
     ['La 203 llega a las 15:00. La habitación sigue ocupada. La salida de las 14:00 figura en el sistema sin aprobación.','Recepción debe confirmar la salida y coordinar la limpieza antes de las 15:00.','Salida tardía aprobada para las 14:00.','La hora del sistema no confirma una salida tardía.','El huésped anterior se levantó tarde.','No sabemos por qué sigue allí.'],
@@ -4482,37 +4481,91 @@ function recapLesson(initial, exit, story=false){
   }
   const back=[story?tr('Prepare the story handoff','Preparar el relevo de la historia'):tr('Back','Volver'),exit];
   function menu(){
-    page(title,tr('✦   MAPÁCHEZ MANOR   ✦','✦   MAPÁCHEZ MANOR   ✦'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>intro(i)]),back],'postcards');
+    page(title,tr('✦   MAPÁCHEZ MANOR   ✦','✦   MAPÁCHEZ MANOR   ✦'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>beginRecap(i)]),back],'postcards');
   }
-  function intro(i){
-    const next=names[(i+1)%3];
-    const lines=es?[
+  let sawJoke=false;
+  function sceneKey(i){return 'mapachez_handoff_seen_v1_'+profile.lang+'_'+i;}
+  function hasSeen(i){try{return localStorage.getItem(sceneKey(i))==='1';}catch{return false;}}
+  function beginRecap(i){sawJoke=false;if(hasSeen(i))practice(i);else intro(i);}
+  function conversation(i){
+    if(i===0)return es?[
+      'Delores: «¿Quién autorizó la salida a las dos en la 203?»',
+      'Tú: «Un momento. Reconozco la letra».',
+      'Delores gira la nota para que la veas mejor.',
+      'Tú: «Qué pena. Es la mía».',
+      '«203 · Salida a las 14:00. Aprobada».',
+      'Delores: «¿De dónde sacaste las dos?»',
+      'Tú: «Del sistema».',
+      'Delores: «¿Y la aprobación?»',
+      'Tú: «Esa parte es de mi autoría».'
+    ]:[
+      'Delores: “Who approved a two o’clock checkout for 203?”',
+      'You: “Hang on. I recognize that handwriting.”',
+      'Delores turns the slip around so you can get a better look.',
+      'You: “Oh, that’s unfortunate. It’s mine.”',
+      '“203 · 2 PM checkout. Approved.”',
+      'Delores: “Where did you get two o’clock?”',
+      'You: “From the computer.”',
+      'Delores: “And where did you get ‘approved’?”',
+      'You: “That part was original.”'
+    ];
+    if(i===1)return es?[
+      'Delores: «¿Por qué tienes una alarma para las cinco y cuarto de la mañana?»',
+      'Tú: «Por si la centralita no recibió lo de la 204».',
+      'En la pantalla del teléfono aparece otra alarma para las 5:16.',
+      'Tú: «Por si yo tampoco me entero».',
+      '«204 · Despertar a las 5:30. Ya me encargo yo».',
+      'Delores: «A esa hora estarás en casa. ¿Qué hará el turno de noche si lee esto?»',
+      'Tú: «Dejarme dormir, espero».',
+      'Delores: «¿Y al huésped?»',
+      'Tú: «Ah. También».'
+    ]:[
+      'Delores: “Why is your alarm set for a quarter past five in the morning?”',
+      'You: “In case the operator missed my message about 204.”',
+      'A second alarm lights up on your phone. 5:16 AM.',
+      'You: “In case I miss the first one.”',
+      '“204 · Wake-up call at 5:30 AM. I’ve got it covered.”',
+      'Delores: “You’ll be home in bed. What will the night desk do if they read that?”',
+      'You: “Let me sleep, hopefully.”',
+      'Delores: “And the guest?”',
+      'You: “Oh. Them too.”'
+    ];
+    return es?[
       'Delores: «¿Me preparas el informe del turno antes de irte?»','Tú: «¡Por supuesto!»','Delores dobla la esquina.','Tú, en voz baja: «Tengo que empezar a hacer preguntas».',
-      '«Querido turno de '+next+', felicidades por haber llegado».','Compañero: «¿Acabas de felicitar al turno de '+next+' por llegar?»','Tú: «Aquí están. Me pareció digno de reconocimiento».','Compañero: «Nadie te enseñó a escribir el informe, ¿verdad?»','Tú: «Esperaba que se notara menos».'
+      '«Querido turno de mañana, felicidades por haber llegado».','Compañero: «¿Acabas de felicitar al turno de morning por llegar?»','Tú: «Aquí están. Me pareció digno de reconocimiento».','Compañero: «Nadie te enseñó a escribir el informe, ¿verdad?»','Tú: «Esperaba que se notara menos».'
     ]:[
       'Delores: “Would you mind putting together the shift recap before you leave?”','You: “Absolutely!”','Delores disappears around the corner.','You, quietly: “I have got to start asking follow-up questions.”',
-      '“Dear '+next[0].toUpperCase()+next.slice(1)+' Shift, congratulations on your arrival.”','Coworker: “Did you just congratulate the '+next+' shift on arriving?”','You: “They made it. I thought that deserved recognition.”','Coworker: “Nobody taught you how to write a recap, did they?”','You: “I was hoping that was less apparent.”'
+      '“Dear Morning Shift, congratulations on your arrival.”','Coworker: “Did you just congratulate the '+next+' shift on arriving?”','You: “They made it. I thought that deserved recognition.”','Coworker: “Nobody taught you how to write a recap, did they?”','You: “I was hoping that was less apparent.”'
     ];
+  }
+  function intro(i){
+    sawJoke=false;
+    const lines=conversation(i);
     const speech=j=>'<div class="deskLine'+([1,3,6,8].includes(j)?' mine':'')+'">'+(j===0?'<canvas id="deskDelores" aria-hidden="true"></canvas>':'')+'<span>'+esc(lines[j])+'</span></div>';
     const first='<div class="deskMemo"><strong>'+tr('First draft','Primer borrador')+'</strong><em>'+esc(lines[4])+'</em></div>';
     function caught(){
-      page(shifts[i],title,first+[5,6,7,8].map(speech).join(''),[[tr('Show me how','Enséñame'),()=>practice(i),true],back]);
+      sawJoke=true;
+      page(shifts[i],title,first+[5,6,7,8].map(speech).join(''),[[[tr('Correct the note','Corregir la nota'),tr('Hand off the call','Pasar el encargo'),tr('Show me how','Enséñame')][i],()=>{try{localStorage.setItem(sceneKey(i),'1');}catch{}practice(i);},true],back]);
     }
-    page(shifts[i],title,speech(0)+speech(1)+para(lines[2])+speech(3)+first,[[tr('Keep writing →','Seguir escribiendo →'),caught,true],[tr('Skip to practice','Ir a la práctica'),()=>practice(i)],back]);
+    page(shifts[i],title,speech(0)+speech(1)+para(lines[2])+speech(3)+first,[[[tr('Check the slip →','Revisar la nota →'),tr('Show Delores →','Mostrar a Delores →'),tr('Keep writing →','Seguir escribiendo →')][i],caught,true],[tr('Skip to practice','Ir a la práctica'),()=>practice(i)],back]);
   }
   function practice(i){
     const c=cases[i],room=['203','204','201'][i];
     const choices=[1,2,4].map(k=>[c[k],()=>review(k)]);
+    for(let j=choices.length-1;j>0;j--){
+      const n=Math.floor(Math.random()*(j+1));
+      [choices[j],choices[n]]=[choices[n],choices[j]];
+    }
     function review(k){
       if(k!==1){
         page(tr('One more draft','Otro borrador'),shifts[i],memo(tr('Your draft','Tu borrador'),c[k])+para(c[k+1]),[[tr('Try again','Volver a intentar'),()=>practice(i),true],back]);return;
       }
       const status=tr(['Occupied. Checkout time unverified.','Wake-up requested. Operator reply pending.','Pillows requested. Setup unconfirmed.'][i],['Ocupada. Hora de salida sin verificar.','Llamada solicitada. Falta respuesta.','Almohadas solicitadas. Falta confirmación.'][i]);
-      page(tr('Ready to pass on','Listo para entregar'),shifts[i],memo(tr('Room ','Habitación ')+room,status+' '+c[1],true)+para(tr('Coworker: “Now I know what happened, what’s still open, who’s taking it and when. You can keep the congratulations.”','Compañero: «Ya sé qué pasó, qué falta, quién se encarga y para cuándo. Puedes dejar la felicitación».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
+      page(tr('Ready to pass on','Listo para entregar'),shifts[i],memo(tr('Room ','Habitación ')+room,status+' '+c[1],true)+para(i===0?tr('Evening desk: “I’ll check with 203 and call Housekeeping before three. You can put my name on that.”','Turno de tarde: «Voy a consultar con la 203 y llamar a Pisos antes de las tres. Eso sí lo puedes poner a mi nombre».'):i===1?tr('Night desk: “I’ll follow up with the operator. Go ahead and cancel both alarms.”','Turno de noche: «Yo lo confirmo con centralita. Ya puedes quitar las dos alarmas».'):!sawJoke?tr('Morning desk: “I’ll check the pillows with Housekeeping before eight. Good catch on the rate.”','Turno de mañana: «Confirmaré las almohadas con Pisos antes de las ocho. Gracias por aclarar la tarifa».'):tr('Morning desk: “I’ll check those pillows with Housekeeping before eight. And thank you. Nobody’s ever congratulated me on getting here before.”','Turno de mañana: «Confirmaré las almohadas con Pisos antes de las ocho. Gracias. Nunca me habían felicitado por llegar».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
     }
-    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+memo(tr('Shift log','Libro de turno'),c[0]),[...choices.slice(i+1),...choices.slice(0,i+1),back],'choices');
+    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(i===0?tr('What can the evening desk count on before the next guest arrives?','¿Qué sabe con certeza el turno de tarde antes de que llegue el próximo huésped?'):i===1?tr('Give the night desk enough detail to take over while you sleep.','Deja al turno de noche los datos necesarios para que se encargue mientras duermes.'):tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+memo(tr('Shift log','Libro de turno'),c[0]),[...choices,[tr('Replay scene','Repetir escena'),()=>intro(i)],back],'choices');
   }
-  if(initial==null)menu();else intro(initial);
+  if(initial==null)menu();else beginRecap(initial);
 }
 
 const recapIntroduced=new WeakSet();
