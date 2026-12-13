@@ -107,7 +107,7 @@ class CalmNight(Fun):
         self.assertEqual(g, {'visits': 1, 'best': 0, 'last': 'miss'})
         self.next_button()
         # Her second moment comes up next: she remembers kindly, even after a miss.
-        self.assertEqual(self.page.locator('#modal-heading').inner_text(), 'The profile is already telling you')
+        self.assertEqual(self.page.locator('#modal-heading').get_attribute('data-f2real'), 'The profile is already telling you')
         remember = self.page.locator('.fun-remember').inner_text()
         self.assertIn('REMEMBERS YOU', remember)
         self.assertIn('plenty of time', remember)
