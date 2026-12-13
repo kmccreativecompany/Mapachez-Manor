@@ -72,6 +72,7 @@ class CalmNight(Fun):
         self.assertEqual(len(t['guestEn']), 64)
         self.assertIsNone(self.page.evaluate("localStorage.getItem('mapachez_fun_v1')"), 'Nothing is saved before playing')
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for n in range(5):
             self.assertEqual(self.page.locator('.fun-rush').count(), 0, 'New players get calm shifts first')
             self.answer(best=True)
@@ -87,7 +88,9 @@ class CalmNight(Fun):
         self.assertEqual(f['mystery']['clues'], 1)
         self.assertEqual(f['comboBest'], 5)
         # One clue a night: a second shift the same day finds none and nobody is scolded.
-        self.page.locator('#shift-actions').get_by_role('button', name='Another quick shift').click()
+        self.page.locator('#shift-actions').get_by_role('button', name='Choose a shift').click()
+        self.page.locator('#rota-0').click()
+        self.page.get_by_role('button', name='Check the follow-up').click()
         self.play_shift()
         self.assertEqual(self.page.locator('.fun-clue').count(), 0)
         self.assertEqual(self.fun()['mystery']['clues'], 1)
@@ -99,6 +102,7 @@ class CalmNight(Fun):
 
     def test_02_regulars_remember_how_you_treated_them_and_warm_up(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-1').click()
         first = self.page.locator('#modal-heading').inner_text()
         self.assertEqual(first, 'The phone rings at 8:12 PM')
         self.assertEqual(self.page.locator('.fun-remember').count(), 0, 'A stranger the first time')
@@ -131,6 +135,7 @@ class Rush(Fun):
 
     def test_01_third_shift_brings_three_guests_at_once_with_a_gentle_lantern(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(2):
             self.answer(best=True)
             self.next_button()
@@ -168,6 +173,7 @@ class Rush(Fun):
 
     def test_02_relaxed_rush_has_no_timer_and_is_remembered(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(2):
             self.answer(best=True)
             self.next_button()
@@ -196,6 +202,7 @@ class Wedding(Fun):
     def test_01_wedding_night_changes_the_shift_and_always_brings_a_rush(self):
         self.assertEqual(self.page.evaluate('window.funTest.tonight'), 'wedding')
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-2').click()
         night = self.page.locator('.fun-night.wedding').inner_text()
         self.assertIn('Wedding night', night)
         self.assertIn('emotional uncle', night)
@@ -211,6 +218,7 @@ class Mystery(Fun):
 
     def test_01_five_clues_let_you_name_a_suspect_and_wrong_guesses_are_kind(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         self.play_shift()
         self.assertIn('NEW CLUE · 6 OF 7', self.page.locator('.fun-clue').inner_text())
         self.page.locator('.fun-open-case').click()
@@ -251,6 +259,7 @@ class Phone(Fun):
 
     def test_01_rush_board_fits_a_phone(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(2):
             self.answer(best=True)
             self.next_button()

@@ -11,6 +11,9 @@ When the desk computer (HMS) opens during play, the manor stays on screen.
   ✨ ready, 🛌 guest, 🔧 fixing. Change a room and it reacts on the map (bubbles, sparkles,
   a key and hearts). The room you're looking at, or the one housekeeping is radioing about,
   glows gold, and the camera slides to it on small screens. The desk computer gets a soft ring.
+- **Stays together:** anything the desk computer opens in the same window, like the Front Desk
+  Check-In e-course and its lessons, stays in the drawer with the manor above. (Before, the e-course
+  jumped back to a centered window and the manor disappeared.)
 - **Nothing removed:** every HMS screen, lesson, game and button is unchanged. Only where the
   window sits changed. Every non-HMS window stays centered as before.
 - **From the title screen:** "Learn the HMS" walks into the manor first (your saved evening,
