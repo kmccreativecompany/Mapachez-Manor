@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#143d35">
-  <meta name="description" content="A quiet hotel. Three unfinished stories. A night worth remembering. Play the first chapter of Mapáchez Manor by Silver Key Games.">
-  <title>Mapáchez Manor · The Midnight Rehearsal</title>
+  <meta name="description" content="Work AM, PM and overnight shifts at Mapáchez Manor. Help guests and leave a clear handoff.">
+  <title>Mapáchez Manor</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23143d35'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='44' fill='%23e4c783'%3EM%3C/text%3E%3C/svg%3E">
   <style>
 :root{color-scheme:light;--ink:#173c34;--muted:#687366;--paper:#f8f3e8;--cream:#efe8d8;--green:#143d35;--green2:#285a48;--gold:#d7b778;--line:#d9d5c4;--rose:#b97870;--shadow:0 16px 44px #122c2822;font-family:Arial,Helvetica,sans-serif}
@@ -4150,7 +4150,7 @@ $('continue').onclick=()=>{if(resume)enterGame(structuredClone(resume));};
 $('home').onclick=()=>{world.stop();stopFestivalAudio();festivalActive=false;updateFestivalArea();save();titleVisible=true;$('lobby-chatter').hidden=true;$('title-screen').hidden=false;$('game-shell').hidden=true;$('continue').hidden=!resume;if(resume)$('continue').textContent=resume.phase==='ended'?'Read your evening’s ending':'Continue your evening';};
 /* A saved evening in progress? Then "Continue" is the big gold button, first in line. */
 function syncTitleMain(){const c=$('continue'),b=$('begin');if(!c||!b)return;const go=!c.hidden&&!!resume&&resume.phase==='playing';
-  c.classList.toggle('primary-button',go);c.classList.toggle('glass-button',!go);b.classList.toggle('primary-button',!go);b.classList.toggle('glass-button',go);
+  c.classList.toggle('primary-button',go);c.classList.toggle('glass-button',!go);b.classList.remove('primary-button');b.classList.add('glass-button');
   if(go&&c.nextElementSibling!==b)b.before(c);}
 new MutationObserver(syncTitleMain).observe($('continue'),{attributes:true,attributeFilter:['hidden'],childList:true});syncTitleMain();
 $('ledger-button').onclick=()=>openLedger();
@@ -4583,8 +4583,11 @@ function writeStoryHandoff(){
 }
 function anticipationHTML(s){polish(s);const total=nightClues(s).length,n=s.anticipated.length;return '<p class="ending-delores" style="font-style:normal;font-family:Arial,sans-serif;font-size:13px">'+(n?'You noticed '+n+' of '+total+' unspoken needs tonight'+(n<total?'. One or two went unnoticed — they may be somewhere else next evening.':'. Every one of them.'):'Tonight’s unspoken needs went unnoticed. They’re out there, waiting to be seen.')+'</p>';} /* KMC-ADD clues v1 */
 function showEnding(){
-  const e=ending(state);
-  openModal('<div class="ending-ornament">'+icon('key')+'</div><span class="overline" style="text-align:center">AN EVENING AT MAPÁCHEZ MANOR</span><h2 id="modal-heading" class="ending-heading">'+esc(e.title)+'</h2><p class="ending-line">'+esc(e.line)+'</p><p class="ending-delores">Delores: '+esc(closingLine(state))+'</p><div class="ending-seals">'+polish(state).seals.map(x=>'<div>'+waxHTML(x.gold)+esc(SEALS[x.id])+'</div>').join('')+'</div><div class="meters ending-meters">'+metersHTML(state)+'</div>'+(state.bestStreak>1?'<p class="modal-description" style="text-align:center">Best seamless streak: '+state.bestStreak+'</p>':'')+anticipationHTML(state)+'<ul class="ending-facts">'+e.observations.map(x=>'<li>'+icon('check')+'<span>'+esc(x)+'</span></li>').join('')+'</ul><p class="modal-description" style="text-align:center">There are other ways this evening can unfold.<br>Thank you for tending to this little corner of the world.</p><div class="action-row ending-actions"><button id="ending-journal" class="secondary-button">Read your journal</button><button id="ending-memories" class="secondary-button">Open Memory Book</button><button id="replay" class="primary-button">Another evening '+icon('arrow')+'</button></div>');
+  rotStory(state);const e=ending(state);
+  openModal('<div class="ending-ornament">'+icon('key')+'</div><span class="overline" style="text-align:center">AN EVENING AT MAPÁCHEZ MANOR</span><h2 id="modal-heading" class="ending-heading">'+esc(e.title)+'</h2><p class="ending-line">'+esc(e.line)+'</p><p class="ending-delores">Delores: '+esc(closingLine(state))+'</p><div class="ending-seals">'+polish(state).seals.map(x=>'<div>'+waxHTML(x.gold)+esc(SEALS[x.id])+'</div>').join('')+'</div><div class="meters ending-meters">'+metersHTML(state)+'</div>'+(state.bestStreak>1?'<p class="modal-description" style="text-align:center">Best seamless streak: '+state.bestStreak+'</p>':'')+anticipationHTML(state)+'<ul class="ending-facts">'+e.observations.map(x=>'<li>'+icon('check')+'<span>'+esc(x)+'</span></li>').join('')+'</ul><p class="modal-description" style="text-align:center">There are other ways this evening can unfold.<br>Thank you for tending to this little corner of the world.</p><div class="action-row ending-actions"><button id="ending-journal" class="secondary-button">Read your journal</button><button id="ending-memories" class="secondary-button">Open Memory Book</button><button id="replay" class="primary-button">Replay this story '+icon('arrow')+'</button></div>');
+  const row=$('replay').parentElement;
+  $('replay').className='secondary-button';
+  row.prepend(rotBtn(row,rota.active?'Resume desk shift':'Continue to '+rotLabel(rota.day,rota.next),()=>{closeModal();$('home').click();if(rota.active)rotResume();else rotStart(rota.next);},true));
   $('ending-journal').onclick=openJournal;$('ending-memories').onclick=()=>openMemoryBook();$('replay').onclick=()=>{closeModal();enterGame(createState());save();};
 }
 function openSettings(){
@@ -4753,6 +4756,13 @@ function normaliseGrowth(v){
   if(v.pins&&typeof v.pins==='object')for(const [k,t] of Object.entries(v.pins))if(Number.isFinite(t))g.pins[k]=t;
   for(const k of ['story','flags'])if(v[k]&&typeof v[k]==='object')for(const [a,b] of Object.entries(v[k]))if(b===true)g[k][a]=true;
   if(typeof v.look==='string')g.look=v.look;
+  const r=v.rota;
+  if(r&&Number.isSafeInteger(r.day)&&r.day>=0&&[0,1,2].includes(r.next)&&Array.isArray(r.visits)&&r.visits.length===3&&r.visits.every(n=>Number.isSafeInteger(n)&&n>=0)&&Array.isArray(r.notes)&&Number.isSafeInteger(r.stories)){
+    g.rota=r;
+    const a=r.active;
+    if(a&&(![0,1,2].includes(a.k)||![0,1].includes(a.variant)||!Array.isArray(a.list)||a.list.length!==5||!a.list.every(i=>Number.isInteger(i)&&GUEST_MOMENTS[i])||!Number.isInteger(a.pos)||a.pos<0||a.pos>5||!a.fun))r.active=null;
+    if(r.active?.fun.rush)r.active.fun.rush.since=0;
+  }
   return g;
 }
 let growth=createGrowth(),growthStorageOK=true;
@@ -4874,7 +4884,7 @@ function answerMoment(i,choice){
 
 /* One guest moment in the modal. mode: 'world' (a guest in the manor) or 'shift'. */
 let shift=null;
-function startQuickShift(){shift={list:[],pos:0,best:0,pts:0};const ex=new Set;for(let k=0;k<SHIFT_SIZE;k++){const i=nextMoment(ex);ex.add(i);shift.list.push(i);}openGuestMoment(shift.list[0],'shift');}
+function startQuickShift(){rotPick();}
 function openGuestMoment(i=nextMoment(),mode='world'){
   if(!GUEST_MOMENTS.length)return;
   if(world)world.stop();
@@ -4891,6 +4901,7 @@ function openGuestMoment(i=nextMoment(),mode='world'){
   body.append(host);narrativeText=body.innerText;
 }
 function showMomentResult(i,k,mode,host){
+  if(mode!=='shift')rota.extra++;
   const m=GUEST_MOMENTS[i],r=answerMoment(i,k),label=BARS.find(([b])=>b===r.bar)[1];
   const bestText=m.choices.find(c=>c[1]>=bestOf(m))[0];
   if(mode==='shift'){shift.pts+=r.pts;if(r.isBest)shift.best++;}
@@ -4908,9 +4919,9 @@ function showMomentResult(i,k,mode,host){
   const row=box.querySelector('.action-row');
   const add=(text,primary,run)=>{const b=document.createElement('button');b.className=primary?'primary-button':'secondary-button';b.textContent=text;b.onclick=run;row.append(b);return b;};
   if(mode==='shift'){
-    shift.pos++;
+    shift.pos++;storeGrowth();rotTitle();
     if(shift.pos<shift.list.length)add(t('Next guest →'),true,()=>openGuestMoment(shift.list[shift.pos],'shift')).focus();
-    else add(t('See how you did →'),true,finishShift).focus();
+    else add(rt('Write the handoff →','Escribir el relevo →'),true,rotHandoff).focus();
   }else if(mode==='hook'){
     add(t('Explore the manor'),false,()=>{closeModal();beginNew();});
     add(t('Keep going: quick shift ✨'),true,startQuickShift).focus();
@@ -4931,7 +4942,7 @@ function finishShift(){
     '<p class="modal-description" style="text-align:center">'+esc(perfect?t('Delores: “Not a single guest left wanting. I may frame this.”'):t('Delores: “Every shift teaches the next one. The guests you missed will be back, and so will you.”'))+'</p>'+
     '<div class="growth-card in-modal">'+growthBarsHTML()+'</div><div class="action-row" id="shift-actions"></div>');
   const row=$('shift-actions');
-  const again=document.createElement('button');again.className='secondary-button';again.textContent=t('Another quick shift');again.onclick=startQuickShift;
+  const again=document.createElement('button');again.className='secondary-button';again.textContent=rt('Choose a shift','Elegir turno');again.onclick=startQuickShift;
   const pins=document.createElement('button');pins.className='secondary-button';pins.textContent=t('See my pins');pins.onclick=()=>openMemoryBook('pins');
   const done=document.createElement('button');done.className='primary-button';done.textContent=titleVisible?t('Done'):t('Back to the manor');done.onclick=closeModal;
   const recap=document.createElement('button');
@@ -5443,7 +5454,7 @@ function openChooser(first){
   if(first)$('modal-hint').textContent=t('Esc to look around first');
 }
 function afterChoice(){
-  if(!profile.hooked&&growth.answers===0){profile.hooked=true;storeProfile();openGuestMoment(nextMoment(),'hook');}
+  if(!profile.hooked&&growth.answers===0){profile.hooked=true;storeProfile();rotPick();}
   else{closeModal();toast(t('All set. Enjoy your shift.'));}
 }
 function roleButtons(selected){return '<div class="role-grid" role="radiogroup" aria-label="'+esc(t('Your role'))+'">'+[...ROLES,ROLE_ALL].map(r=>'<button type="button" role="radio" class="role-btn" data-role="'+r.id+'" aria-checked="'+(selected===r.id)+'"><span>'+r.icon+'</span>'+esc(t(r.name))+'</button>').join('')+'</div>';}
@@ -5875,11 +5886,12 @@ openGuestMoment=function(i,mode='world'){
 };
 function decorateMoment(i,mode){
   const head=body.querySelector('.scene-head');if(!head)return;
-  const night=tonight(),r=mode==='shift'&&shift?.fun?.rush;
+  const night=mode==='shift'?shift.fun?.night:tonight(),r=mode==='shift'&&shift?.fun?.rush;
   if(r&&shift.pos>=r.at){const o=head.querySelector('.overline');if(o)o.textContent=t('RUSH HOUR · GUEST {n} OF {total}',{n:shift.pos+1,total:shift.list.length});
     head.insertAdjacentHTML('afterend','<div class="fun-rush-top">'+lanternHTML(r)+'</div>');}
   if(night&&(mode==='shift'?shift?.pos===0:funToday().answers===0)){const n=NIGHTS[night];
     head.insertAdjacentHTML('afterend','<div class="fun-night '+night+'"><b>'+n.icon+' '+esc(t(n.name))+'</b><p>'+esc(t(n.intro))+'</p><small>'+esc(t(n.tip))+'</small></div>');}
+  if(mode==='shift'){const o=head.querySelector('.overline');if(o)o.textContent=rotLabel(rota.day,shift.k)+' · '+(shift.pos+1)+' / '+shift.list.length;}
   const key=guestKey(i),rec=key&&NAMED.includes(key)&&fun.guests[key];
   if(rec&&rec.visits>0){
     const reg=REGULARS[key],copy=body.querySelector('.scene-copy');
@@ -5914,7 +5926,7 @@ showMomentResult=function(i,k,mode,host){
     celebrate({icon:'💛',kicker:t('A regular warms up'),label:warmed.name});}
   /* Rush bookkeeping. */
   if(inRush){
-    r.picking=false;
+    r.picking=false;storeGrowth();
     if(shift.pos===r.at+1&&r.first===i)box.querySelector('.action-row')?.insertAdjacentHTML('beforebegin','<p class="fun-callout">'+(r.urgentFirst?'🧊 '+esc(t('Good call. Health and safety first.')):'💡 '+esc(t('Tip: in a rush, look for health or safety notes first.')))+'</p>');
     if(shift.pos>=shift.list.length&&!r.end){r.end=Math.max(1,rushElapsed(r)*1000);r.since=0;
       fun.rush.done++;if(r.urgentFirst)fun.rush.cool++;if(!fun.rush.relaxed&&r.end/1000<=RUSH_SECONDS)fun.rush.fast++;}
@@ -7413,9 +7425,9 @@ function answerHmsQ(q,ok,looked,mode,host,why){
   host.replaceWith(box);
   const row=box.querySelector('.action-row');
   const add=(text,primary,run)=>{const b=document.createElement('button');b.className=primary?'primary-button':'secondary-button';b.textContent=text;b.onclick=run;row.append(b);return b;};
-  if(mode==='shift'&&shift){shift.pos++;
+  if(mode==='shift'&&shift){shift.pos++;storeGrowth();rotTitle();
     if(shift.pos<shift.list.length)add(t('Next guest →'),true,()=>openGuestMoment(shift.list[shift.pos],'shift')).focus();
-    else add(t('See how you did →'),true,finishShift).focus();}
+    else add(rt('Write the handoff →','Escribir el relevo →'),true,rotHandoff).focus();}
   else{add(t('Help another guest'),false,()=>openGuestMoment());add(titleVisible?t('Done'):t('Back to the manor'),true,closeModal).focus();}
   if(kind==='miss')joySound('boop');
   hmsReward(box.querySelector('.gm-verdict'),tips,xp,{big:kind==='best'});
@@ -10646,7 +10658,7 @@ function nnLoad(){
 let nn=nnLoad();
 function nnStore(){try{localStorage.setItem(NN_SAVE,JSON.stringify(nn));}catch{}}
 nnStore();
-function nnNightsDone(){return Math.max(growth.shifts|0,Math.floor((growth.answers|0)/5));}
+function nnNightsDone(){const r=growth.rota;return r?growth.shifts+r.stories+Math.floor((r.extra||0)/5):Math.max(growth.shifts,Math.floor(growth.answers/5));}
 function nnOpenCount(){return nn.all?NN_STEPS.length:Math.min(NN_STEPS.length,nnNightsDone());}
 function nnLocked(step,open){
   if(step.id==='report'&&profile.mode==='hotel')return false; /* hotel trainees always see their report */
@@ -10681,7 +10693,7 @@ document.addEventListener('click',e=>{
   const s=NN_STEPS.find(x=>nn.fresh.includes(x.id)&&x.sel.some(q=>e.target.closest(q)));
   if(s){nn.fresh=nn.fresh.filter(id=>id!==s.id);nnStore();document.documentElement.classList.remove('nn-new-'+s.id);}
 },true);
-const nnRenderGrowth=renderGrowth;renderGrowth=function(){const r=nnRenderGrowth.apply(this,arguments);nnApply(true);return r;};
+const nnRenderGrowth=renderGrowth;renderGrowth=function(){const r=nnRenderGrowth.apply(this,arguments);nnApply(true);if($('rota-help'))rotTitle();return r;};
 const nnOpenSettings=openSettings;openSettings=function(){
   const r=nnOpenSettings.apply(this,arguments);const list=$('settings-list');
   if(list&&!$('nn-all')){
@@ -13787,7 +13799,7 @@ const wingInteract=interact;interact=function(id){
 const CR_KEY='mapachez_career_v1',DY_KEY='mapachez_daily_v1';
 const CR_AT=[0,2,5,9,14,20,28],CR_BONUS=[0,5,8,12,16,20,30],DY_CARD=7,DY_TIPS=[3,3,8,3,12,3,5];
 const CR_TEXT={
- en:{titles:['Night Clerk','Front Desk Agent','Senior Agent','Shift Lead','Night Auditor','Assistant Front Office Manager','Front Office Manager'],
+ en:{titles:['Desk Trainee','Front Desk Agent','Senior Agent','Shift Lead','Night Auditor','Assistant Front Office Manager','Front Office Manager'],
   jobs:['You keep the lobby calm overnight, answer the phone and help whoever walks in.',
    'You greet arrivals, check guests in and out, and answer the phone with a smile they can hear.',
    'You help new agents, sort out trickier bills and look after guests who need a little more care.',
@@ -14917,6 +14929,146 @@ PINS.push(
 );
 renderGrowth();checkPins();
 /* ==== end FRIENDS v1 ==== */
+
+/* Front desk rota. Keep the walking chapter and desk saves independent. */
+const rotES=profile.lang==='es', rt=(en,es)=>rotES?es:en;
+const rotNames=rotES?['Mañana','Tarde','Noche']:['AM','PM','Overnight'];
+const rotTimes=['6 AM – 2 PM','2 PM – 10 PM','10 PM – 6 AM'];
+const rotDay=n=>rt('Day ','Día ')+(n+1);
+const rotLabel=(d,k)=>rotDay(d)+' · '+rotNames[k];
+const rota=growth.rota||(growth.rota={day:0,next:0,stories:0,extra:Math.max(0,growth.answers-growth.shifts*5),visits:[0,0,0],active:null,notes:[]});
+const rotCases=rotES?[
+ [['203 · La salida de las 2 figura en el sistema sin autorización.','Recepción debe comprobar la autorización antes de prometer la habitación.','Salida a las 2 aprobada.','Recepción comprobó la salida y avisó a Limpieza.'],['Terraza · Sigue lloviendo. El salón está disponible, sin reservar.','Eventos debe confirmar el salón antes de cambiar la boda.','Boda trasladada al salón.','Eventos reservó el salón. La boda sigue en pie.']],
+ [['204 · Centralita todavía no confirma el aviso de las 5:15.','Noche debe confirmar el aviso con centralita.','Aviso confirmado.','Centralita confirmó el aviso. El huésped llegó al muelle a tiempo.'],['Vestíbulo · La pianista dejó un estuche cerrado.','Objetos perdidos debe verificar a la propietaria antes de entregarlo.','Entregarlo a quien pregunte.','La pianista identificó el estuche y lo recogió.']],
+ [['201 · Se pidieron almohadas sin plumas para las 8.','Mañana debe verificar la habitación antes de la llegada.','Habitación preparada.','Limpieza confirmó las almohadas antes de la llegada.'],['Jardín · La puerta está cerrada por una fuga.','Mantenimiento debe confirmar que se puede abrir.','Abrir al amanecer.','Mantenimiento confirmó la reparación y abrió la puerta.']]
+]:[
+ [['203 · The system lists 2 PM. No late checkout approval is recorded.','Front desk to verify departure before promising the room.','Late checkout approved until 2 PM.','The desk verified departure and got Housekeeping in before the next arrival.'],['Terrace · Rain is coming. The ballroom is available but not reserved.','Events to confirm the ballroom before moving the wedding.','Wedding moved to the ballroom.','Events secured the ballroom. The bride kept her outdoor photos and her dry shoes.']],
+ [['204 · The operator has yet to acknowledge a 5:15 wake-up request.','Overnight desk to confirm the call with the operator.','Wake-up call confirmed.','The operator confirmed the call. Harold made his fishing boat with two minutes to spare.'],['Lobby · A pianist left a locked case. Someone has called about it.','Lost and Found to verify ownership before releasing the case.','Give the case to the caller.','The pianist identified her case and collected it. She left us two tickets.']],
+ [['201 · Feather-free pillows requested for an 8 AM arrival. No reply yet.','AM desk to verify the setup with Housekeeping before arrival.','Room ready for arrival.','Housekeeping confirmed the pillows before the guest arrived.'],['Garden · A leak closed the side entrance. Engineering is on site.','Keep the entrance closed until Engineering clears it.','Reopen at sunrise.','Engineering cleared the doorway. The first guests through were three ducks.']]
+];
+function rotNext(){
+ const step=NN_STEPS[nnOpenCount()];
+ return step?rt('Next unlock · ','Próximo · ')+step.icon+' '+(rotES?step.es:step.en):rt('All activities visible','Actividades visibles');
+}
+function rotTitle(){
+ const a=rota.active;
+ const k=a?a.k:rota.next;
+ $('title-quick').textContent=a?rt('Resume ','Continuar ')+rotNames[k]+' · '+a.pos+'/5':rt('Choose your shift','Elige tu turno');
+ document.querySelector('#title-screen .chapter-label').textContent=rotLabel(rota.day,k)+(a?'':rt(' up next',' · siguiente'));
+ document.querySelector('#title-screen .title-copy').textContent=rotNext();
+}
+function rotBtn(parent,label,action,primary=false){
+ const b=document.createElement('button');b.type='button';b.className=primary?'primary-button':'secondary-button';b.textContent=label;b.onclick=action;parent.append(b);return b;
+}
+function rotNote(text){
+ const p=document.createElement('p');p.className='modal-description';p.textContent=text;body.append(p);return p;
+}
+function rotPick(){
+ world.stop();
+ if(rota.active)return rotResume();
+ openModal(titleHTML(rt('Choose your shift','Elige tu turno'),rotDay(rota.day)+' · '+rt('FRONT DESK','RECEPCIÓN')));
+ rotNote(rt('Help five guests and leave a handoff. Pick any start time.','Atiende a cinco huéspedes y deja un informe. Elige cualquier horario.'));
+ const host=document.createElement('div');host.className='choices';body.append(host);
+ rotNames.forEach((name,k)=>{
+   const b=rotBtn(host,'',()=>rotStart(k),false);
+   b.className='choice';b.id='rota-'+k;
+   b.innerHTML='<span>'+['☀','◐','☾'][k]+'</span><span><b>'+name+' · '+rotTimes[k]+'</b><small>'+[rt('Departures & breakfast','Salidas y desayunos'),rt('Arrivals & dining','Llegadas y cenas'),rt('Quiet hours & early calls','Descanso y llamadas')][k]+(k===rota.next?rt(' · Up next',' · Siguiente'):'')+'</small></span>'+icon('arrow');
+ });
+ rotNote(rotNext()+' · '+crNextText());
+ rotBtn(body,rt('What do I do next?','¿Qué hago ahora?'),rotHelp);
+ narrativeText=body.innerText;
+}
+function rotHelp(){
+ openModal(titleHTML(rt('Your next move','Tu próximo paso'),rt('SHIFT GUIDE','GUÍA')));
+ rotNote(rt('Pick AM, PM or Overnight. Answer five guest requests, then choose a verified note. The following desk will report back. Overnight advances the day.','Elige un turno. Atiende cinco solicitudes y deja una nota precisa. El siguiente turno te contará el resultado. La noche avanza el día.'));
+ rotNote(rt('For the walking story, choose The Midnight Rehearsal and select a task to walk there. Finish the handoff for one shift of credit.','Para explorar a pie, elige The Midnight Rehearsal y selecciona una tarea. El relevo cuenta como un turno.'));
+ rotNote(rotNext());
+ rotBtn(body,rt('Back to shifts','Volver a turnos'),rotPick,true);
+ rotBtn(body,nn.all?rt('Restore earned unlocks','Restaurar progreso'):rt('Creator preview · show all activities','Vista previa · mostrar actividades'),()=>{
+   nn.all=!nn.all;nn.fresh=[];nn.seen=nnOpenCount();nnStore();nnApply(false);renderGrowth();rotTitle();closeModal();
+ });
+ narrativeText=body.innerText;
+}
+const rotaPools=[[36,56,4,52,39,50,51,32,54,40],[0,9,11,34,24,19,47,58,12,55],[61,21,57,28,2,59,63,48,53,31]];
+function rotStart(k){
+ if(rota.active)return rotResume();
+ const list=[],seen=new Set(),pool=rotaPools[k],v=rota.visits[k];
+ if(profile.mode!=='hotel'&&!DEMO_BUILD){
+   for(let j=0;j<pool.length&&list.length<3;j++)list.push(pool[(v*3+j)%pool.length]);
+   for(const i of list)seen.add(i);
+   rotaPools.forEach((group,n)=>{if(n!==k)for(const i of group)seen.add(i);});
+ }
+ while(list.length<SHIFT_SIZE){const i=nextMoment(seen);seen.add(i);list.push(i);}
+ shift={k,list,pos:0,best:0,pts:0,variant:v%rotCases[k].length};
+ planShift(shift);
+ if(k!==2)shift.fun.night=null;
+ if(profile.mode!=='hotel'&&!DEMO_BUILD)shift.list=shift.list.map((i,n)=>n>1&&rotaPools.some((g,j)=>j!==k&&g.includes(i))?listFallback(n):i);
+ function listFallback(n){return pool.find(i=>!shift.list.includes(i))??shift.list[n];}
+ rota.active=shift;storeGrowth();rotTitle();
+ if(rota.notes.length){
+   openModal(titleHTML(rt('From the last desk','Del turno anterior'),rotLabel(rota.day,k)));
+   for(const note of rota.notes)rotNote(note);
+   rotBtn(body,rt('Check the follow-up','Ver el resultado'),()=>{
+     shift.receipt=rota.outcome||rt('The desk has received your notes.','Recepción recibió tus notas.');rota.notes=[];rota.outcome='';storeGrowth();
+     rotResume();
+   },true);
+   narrativeText=body.innerText;
+ }else rotResume();
+}
+function rotResume(){
+ shift=rota.active;
+ if(!shift)return rotPick();
+ if(shift.pos>=shift.list.length)return rotHandoff();
+ if(rota.notes.length){shift.receipt=rota.notes.splice(0).join(' ')+' '+(rota.outcome||'');rota.outcome='';storeGrowth();}
+ openGuestMoment(shift.list[shift.pos],'shift');
+ if(shift.receipt&&shift.receiptAt===undefined)shift.receiptAt=shift.pos;
+ if(shift.receipt&&shift.pos===shift.receiptAt){
+   const p=rotNote(shift.receipt);body.querySelector('.choices')?.before(p);
+ }
+ narrativeText=body.innerText;
+}
+function rotHandoff(){
+ const s=shift,k=s.k,c=rotCases[k][s.variant],next=(k+1)%3;
+ openModal(titleHTML(rt('What goes in the recap?','¿Qué dejas escrito?'),rotNames[k]+' → '+rotNames[next]));
+ const names=s.list.filter((id,j)=>j!==s.hmsAt).map(i=>GUEST_MOMENTS[i].guest);
+ rotNote(rt('Guests helped · ','Huéspedes atendidos · ')+names.join(' · '));
+ rotNote(c[0]);
+ const host=document.createElement('div');host.className='choices';body.append(host);
+ const feedback=rotNote('');feedback.setAttribute('role','status');
+ for(const i of (rota.visits[k]+k)%2?[2,1]:[1,2]){
+   const b=rotBtn(host,c[i],()=>{
+     if(i===2){feedback.textContent=rt('That promises something we haven’t verified. Who needs to follow up?','Falta verificarlo. ¿Quién debe darle seguimiento?');return;}
+     if(rota.active!==s)return;
+     rota.notes.push(c[0]+' '+c[1]);rota.outcome=c[3];rota.visits[k]++;rota.active=null;
+     rota.next=next;if(next===0)rota.day++;
+     finishShift();rotTitle();
+     const row=$('shift-actions');
+     const go=rotBtn(row,rt('Continue to ','Continuar a ')+rotLabel(rota.day,next),()=>rotStart(next),true);
+     row.prepend(go);row.before(rotNote(rotNext()));
+     const summary=body.querySelector('.gm-summary');if(summary)summary.before(go);narrativeText=body.innerText;
+   });b.className='secondary-button';b.style.whiteSpace='normal';b.style.height='auto';b.style.padding='14px';
+ }
+ narrativeText=body.innerText;
+}
+function rotStory(s){
+ if(s.phase!=='ended'||!s.flags.handoff||rota.lastStory===s.seed)return;
+ rota.lastStory=s.seed;rota.stories++;
+ if(!rota.active){rota.day++;rota.next=0;}
+ const facts=getHandoffNotes(s).filter(n=>n.required).map(n=>n.text);
+ rota.notes.push(...facts);storeGrowth();renderGrowth();rotTitle();
+}
+$('title-quick').className='primary-button';$('title-quick').onclick=rotPick;
+$('title-handoff').className='glass-button';document.querySelector('.title-actions').append($('title-handoff'));
+$('title-handoff').before($('begin'));
+$('begin').textContent=rt('Story · The Midnight Rehearsal','Historia · The Midnight Rehearsal');
+document.querySelector('.title-content>.overline').textContent=rt('YAUPON ISLAND','ISLA YAUPON');
+document.querySelector('.title-content h2').textContent=rt('AM · PM · Overnight','Mañana · Tarde · Noche');
+document.querySelector('.title-bottom span').textContent=rt('PLAY AT YOUR PACE','A TU RITMO');
+document.querySelector('.title-actions').prepend($('title-quick'));
+$('title-quick').insertAdjacentHTML('afterend','<button id="rota-help" type="button" class="glass-button"></button>');
+$('rota-help').textContent=rt('What do I do next?','¿Qué hago ahora?');$('rota-help').onclick=rotHelp;
+if(resume?.phase==='ended')rotStory(resume);
+rotTitle();
 
 $('title-handoff').onclick=()=>recapLesson(null,closeModal);
 window.addEventListener('hashchange',()=>{if(location.hash==='#handoff')recapLesson(null,closeModal);});
