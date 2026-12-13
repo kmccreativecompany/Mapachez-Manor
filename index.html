@@ -10869,7 +10869,7 @@ function openCourse(){
     c.innerHTML='<span class="hms-num" aria-hidden="true">🎓</span><span><b>'+esc(CO.certT)+'</b><small>'+esc(CO.certD)+'</small></span><span class="hms-go">→</span>';c.onclick=openCourseCert;end.append(c);}
   const back=document.createElement('button');back.className='primary-button';back.textContent=titleVisible?t('Done'):t('Back to the manor');back.onclick=closeModal;$('co-actions').append(back);
   narrativeText=body.innerText;
-  requestAnimationFrame(()=>body.querySelector('#co-end .next,#co-mods .next')?.focus());
+  requestAnimationFrame(()=>body.querySelector('#co-end .next,#co-mods .next')?.focus({preventScroll:true}));
 }
 
 /* ---------- One lesson: how, why, one tap to check ---------- */
@@ -12869,9 +12869,11 @@ for(const name of ['openHms','exploreHms','startLesson','openHmsQuestion','gameS
 for(const id of Object.keys(HMS_GAMES)){const g=HMS_GAMES[id];HMS_GAMES[id]=function(){split.next=true;try{return g.apply(this,arguments);}finally{split.next=false;}};}
 const splitOpenModal=openModal;
 openModal=function(){
-  const want=split.next&&splitCan();split.next=false;
+  /* Once the desk computer is beside the manor, anything it opens next in the same window (the
+     check-in e-course, its lessons, a gift box) stays in the drawer too, so the two never come apart. */
+  const want=(split.next||(split.on&&modal.open))&&splitCan();split.next=false;
   const r=splitOpenModal.apply(this,arguments);
-  splitSet(want);if(want)splitScan();
+  splitSet(want);if(want){modal.scrollTop=0;splitScan();}
   return r;
 };
 function splitSet(on){
