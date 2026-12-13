@@ -379,6 +379,47 @@ body.large-text .fun-night p,body.large-text .fun-remember,body.large-text .fun-
 .overheard-stage.chat-thought{padding:8px 12px;border:1px dashed #b6a57b;background:#f7f0de;border-radius:12px;font-style:italic}
 </style>
   
+<style>
+#modal:has(.recapDesk){width:min(790px,95vw);padding:0;background:#123c36;color:#fff1cb;border:3px double #d4ad69;border-radius:16px}
+#modal:has(.recapDesk) .modal-bottom{margin:0;padding:10px 22px;color:#e2d8be;border-color:#ffffff30;background:#123c36}
+#modal:has(.recapDesk) .text-button{color:#ffdf96}
+.recapDesk{padding:26px clamp(14px,3vw,34px) 23px;text-align:center;background:radial-gradient(ellipse at top,#2c584a,transparent 80%)}
+.recapDesk .overline{color:#f4cf89;letter-spacing:.18em}
+.recapDesk #modal-heading{font:normal clamp(26px,4vw,38px)/1.15 Georgia,serif;color:#fff2d2;margin:9px 0}
+.recapDesk .modal-description{color:#f8edd4;margin:8px 0;font-size:16px;line-height:1.45}
+#recap-buttons{display:grid;gap:10px;margin-top:18px}
+#recap-buttons.postcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#recap-buttons button{white-space:normal;height:auto;min-height:44px;line-height:1.35;cursor:pointer}
+#recap-buttons .shiftPost{overflow:hidden;display:block;padding:6px;background:#fff0cd;color:#193f38;border:2px solid #d4ae69;border-radius:9px;box-shadow:0 6px 0 #071e1e70;text-align:left}
+.shiftPost canvas{display:block;width:100%;image-rendering:pixelated;border-radius:4px}
+.shiftPost b,.shiftPost small,.shiftPost span{display:block;margin:7px 6px}
+.shiftPost b{font:normal 23px Georgia,serif}
+.shiftPost small{font:bold 11px Arial,sans-serif;letter-spacing:.1em;color:#863d35;text-transform:uppercase}
+.shiftPost span{font:14px Arial,sans-serif}
+#recap-buttons .deskBack{grid-column:1/-1;justify-self:center;background:transparent;color:#ffdfa4;text-decoration:underline;border:none}
+#recap-buttons .draftChoice{display:flex;align-items:center;gap:12px;text-align:left;background:#fff3d9;color:#213d37;padding:12px;border:2px solid #c7a366;border-radius:8px;font:16px/1.4 Georgia,serif}
+.draftChoice::before{content:attr(data-letter);padding:6px 10px;background:#79384a;border-radius:50%;color:#ffebbc}
+#recap-buttons button:is(:hover,:focus-visible){outline:3px solid #ffdc8a;outline-offset:3px;filter:brightness(1.05)}
+.deskMemo{position:relative;color:#303934;margin:16px auto;padding:16px 20px;background:repeating-linear-gradient(transparent 0 27px,#b5966430 27px 28px),#fff1d2;border-left:6px solid #a05148;text-align:left;border-radius:3px;box-shadow:0 5px 0 #977147,0 10px 14px #0003;font:18px/28px Georgia,serif}
+.deskMemo strong{display:block;color:#873745;font:bold 12px/24px Arial;letter-spacing:.14em;text-transform:uppercase}
+.deskMemo.done:after{content:'✓';position:absolute;top:-15px;right:12px;border-radius:50%;background:#923744;color:#ffe1a9;width:43px;line-height:43px;font-size:26px;text-align:center;border:4px double #fac57a;transform:rotate(12deg)}
+.deskLine{display:flex;text-align:left;align-items:center;gap:12px;margin:7px auto;padding:8px 12px;border-radius:10px;background:#08292170;color:#fff2d5;font:16px/1.4 Georgia,serif}
+.deskLine canvas{width:50px;image-rendering:pixelated;flex:none}
+.deskLine.mine{margin-left:10%;background:#faf0ce18}
+#modal:has(.recapDesk) #modal-hint{color:#d8ceae;opacity:1}
+.recapDesk .deskMemo:not(.done) em{font:italic 19px/28px Georgia,serif}
+#recap-buttons .shiftPost:hover{transform:translateY(-3px)}
+@media(prefers-reduced-motion:reduce){#recap-buttons .shiftPost:hover{transform:none}}
+@media(max-width:620px){
+#recap-buttons.postcards{grid-template-columns:1fr}
+#recap-buttons .shiftPost{display:grid;grid-template-columns:36% 1fr;column-gap:6px;align-items:center}
+.shiftPost canvas{grid-row:1/4}
+.shiftPost b,.shiftPost small,.shiftPost span{margin:3px 4px}
+.shiftPost b{font-size:20px}
+.recapDesk .overline{display:block;padding:0 28px}
+.deskMemo{padding:12px;font-size:16px}
+}
+</style>
 </head>
 <body>
   <svg aria-hidden="true" class="symbol-library" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -407,6 +448,7 @@ body.large-text .fun-night p,body.large-text .fun-remember,body.large-text .fun-
       <p class="chapter-label">CHAPTER ONE</p>
       <h2>The Midnight Rehearsal</h2>
       <p class="title-copy">A quiet hotel. Three unfinished stories.<br>Some nights are worth staying up for.</p>
+      <button id="title-handoff" class="primary-button" type="button" aria-haspopup="dialog">The Art of the Handoff</button>
       <div class="title-actions"><button id="begin" class="primary-button">Begin your night <svg><use href="#arrow"/></svg></button><button id="title-who" class="glass-button" type="button" aria-haspopup="dialog">🎨 Character Creator</button><button id="title-quick" class="glass-button" aria-keyshortcuts="Q">✨ Quick shift · 3 min</button><button id="continue" class="glass-button" hidden>Continue your evening</button><button id="explore-festival" class="glass-button">Explore the festival <svg><use href="#arrow"/></svg></button><button id="title-training" class="glass-button">Training desk</button><button id="title-memories" class="glass-button" aria-keyshortcuts="M">Memory Book</button></div>
       <p class="title-foot">Explore. Listen. Leave things a little better.</p>
     </div>
@@ -4356,7 +4398,183 @@ function openJournal(){
   if(!state.log.length)$('journal-entries').innerHTML='<p class="modal-description">Your evening begins at the front desk.</p>';
   narrativeText=body.innerText;
 }
+/* The Art of the Handoff. Practice notes stay separate from live story flags. */
+// Miniature shift postcards. Integer pixels keep the roofline crisp at small sizes.
+function handoffView(cv,i){
+  cv.width=112;cv.height=86;
+  const ctx=cv.getContext('2d'),night=i===2;
+  function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+  function oval(x,y,r,h,c){for(let k=-h;k<=h;k++){const w=Math.round(r*Math.sqrt(1-k*k/(h*h)));box(x-w,y+k,w*2+1,1,c);}}
+  const sky=[['#72bfc9','#9bdbdc','#d7ebcc','#fff2be'],['#945f88','#da7983','#fa9970','#ffd080'],['#182243','#24376a','#41518a','#846a9e']][i];
+  sky.forEach((c,j)=>box(0,j*10,112,11,c));
+  if(night)for(let k=0;k<36;k++){let x=k*43%111,y=k*k*7%31;box(x,y,1,1,'#ffefbf');if(k%8===0){box(x-1,y,3,1,'#fff7ce');box(x,y-1,1,3,'#fff7ce');}}
+  const sun=[24,85,83][i],sy=[16,25,14][i];
+  oval(sun,sy,8,8,night?'#fff8ce':'#fff4b0');
+  if(night)oval(sun-3,sy-3,7,7,sky[1]);
+  else for(const [x,y] of [[9,22],[70,11],[93,17],[33,8]]){
+    const cloud=i?'#ffc596':'#fffad8';box(x,y,21,2,cloud);box(x+5,y-2,12,2,cloud);box(x+7,y-4,5,2,cloud);
+  }
+  const shade=['#285a50','#553750','#16273e'][i],leaf=['#54804c','#a44e43','#224558'][i],roof=['#35555a','#4b394c','#182238'][i],wall=['#ffe5ab','#e69b6c','#666087'][i],lit=['#53949a','#ffe491','#ffda76'][i];
+  box(0,40,112,46,shade);
+  for(let x=0;x<115;x+=6)oval(x,41,7,4+x%7,leaf);
+  function tower(x,y,w,h){
+    box(x-w,y,w*2+1,h,wall);box(x-w,y,3,h,shade);box(x-w,y,w*2,2,'#9a5650');
+    for(let l=0;l<w+4;l++){let a=Math.min(l,w+2);box(x-a,y-w-4+l,a*2+1,1,roof);box(x-a,y-w-4+l,1,1,'#c98b61');}
+    box(x-w-3,y-1,w*2+7,1,'#f6c681');
+    for(let j=y+4;j<y+h-5;j+=10)for(let k=x-w+5;k<=x+w-3;k+=7){
+      box(k-1,j-1,5,7,roof);box(k,j,3,5,lit);box(k,j+2,3,1,roof);box(k-1,j+6,5,1,'#ffcc86');
+    }
+  }
+  box(19,34,74,29,wall);box(19,31,74,8,roof);
+  for(let x=23;x<93;x+=6){box(x,42,4,14,roof);box(x+1,43,2,6,lit);}
+  tower(25,35,9,29);tower(87,35,9,29);tower(56,31,13,34);
+  box(56,8,1,10,roof);box(57,8,7,4,'#ae3449');box(64,9,2,2,'#ae3449');
+  oval(56,25,4,4,'#e7ad60');oval(56,25,3,3,'#fff2be');box(56,23,1,3,roof);box(56,25,2,1,roof);
+  box(46,49,21,15,roof);box(49,51,15,13,'#ad5144');box(51,52,11,12,'#ffd273');box(56,52,1,12,roof);
+  for(let k=0;k<5;k++)box(42-k,45+k,29+k*2,1,k===4?'#ffd690':'#883847');
+  for(let k=0;k<22;k++)box(48-k,64+k,17+2*k,1,k%3?'#d69e70':'#ad765e');
+  for(const x of [6,106,13,99]){
+    box(x-1,30,3,40,roof);oval(x,35,8,18,shade);oval(x-2,31,6,16,leaf);
+  }
+  for(let k=0;k<42;k++){
+    let x=k*13%39;if(k%2)x=112-x;let y=69+k%17;
+    oval(x,y,6,5,shade);oval(x,y-2,5,3,leaf);box(x,y-3,2,2,k%3?'#ffb38a':'#ffedb2');
+  }
+  for(const x of [35,77]){box(x-1,56,3,18,roof);box(x-4,51,9,10,roof);box(x-2,52,5,7,'#ffe096');box(x-1,53,3,4,'#fff9c6');box(x-2,49,5,2,roof);box(x,47,1,2,roof);}
+}
+function recapLesson(initial, exit, story=false){
+  const es=profile.lang==='es', tr=(a,b)=>es?b:a;
+  const title=tr('The Art of the Handoff','El arte del relevo');
+  const shifts=es?['Mañana → Tarde','Tarde → Noche','Noche → Mañana']:['Morning → Evening','Evening → Overnight','Overnight → Morning'];
+  const cases=es?[
+    ['La 203 llega a las 15:00. La habitación sigue ocupada. La salida de las 14:00 figura en el sistema sin aprobación.','Recepción debe confirmar la salida y coordinar la limpieza antes de las 15:00.','Salida tardía aprobada para las 14:00.','La hora del sistema no confirma una salida tardía.','El huésped anterior se levantó tarde.','No sabemos por qué sigue allí.'],
+    ['La 204 pidió una llamada a las 5:30. Avisaste a la centralita. Aún no ha respondido.','El turno de noche debe confirmar con centralita la llamada de las 5:30.','Llamada de las 5:30 confirmada.','Enviar la solicitud es solo el primer paso.','La centralita siempre se olvida.','Una acusación no ayuda a cumplir la promesa.'],
+    ['La 201 llega a las 8:00 con la tarifa aniversario del hotel. Pidió almohadas sin plumas. Falta confirmación.','Recepción debe confirmar con Pisos las almohadas sin plumas antes de las 8:00.','Preparar una tarjeta de aniversario para la pareja.','El aniversario es del hotel. No sabemos si celebran algo.','Todo listo para las 8:00.','Todavía falta la confirmación de Pisos.']
+  ]:[
+    ['203 is due at 3 PM. The room is still occupied. The system shows 2 PM checkout. No approval is recorded.','Front Desk, verify checkout and coordinate with Housekeeping before the 3 PM arrival.','Late checkout approved for 2 PM.','A time on the screen alone cannot confirm approval.','The guest must have slept in.','We know the room is occupied. The reason is a guess.'],
+    ['204 requested a 5:30 AM wake-up call. You sent the request to the operator. No reply yet.','Overnight desk, confirm the 5:30 AM wake-up call with the operator before it’s due.','Wake-up call confirmed for 5:30 AM.','You sent the request. The operator still needs to confirm it.','The operator always forgets.','Blame leaves the next person guessing what to do.'],
+    ['201 arrives at 8 AM on the Manor anniversary rate. Feather-free pillows requested. Housekeeping hasn’t confirmed yet.','Morning desk, confirm feather-free pillows with Housekeeping before the 8 AM arrival.','Write the couple a happy anniversary card.','It’s the Manor’s anniversary. The guests haven’t mentioned a celebration.','Everything is ready for 8 AM.','The pillow request still needs confirmation.']
+  ];
+  const para=s=>'<p class="modal-description">'+esc(s)+'</p>';
+  function memo(label,note,done=false){
+    return '<div class="deskMemo'+(done?' done':'')+'"><strong>'+esc(label)+'</strong>'+esc(note)+'</div>';
+  }
+  function page(heading,kicker,html,buttons,mode=''){
+    openModal('<section class="recapDesk">'+titleHTML(heading,kicker)+html+'<div id="recap-buttons" class="'+mode+'"></div></section>',true);
+    for(const [j,[label,run,primary]] of buttons.entries()){
+      const b=document.createElement('button');b.type='button';b.onclick=run;
+      b.className=primary?'primary-button':run===exit?'deskBack':'secondary-button';
+      b.textContent=label;
+      if(mode==='postcards'&&j<3){
+        const [from,to]=label.split(' → ');
+        const detail=(es?['Salida sin verificar','Llamada para despertar','Tarifa de aniversario']:['Checkout timing','The wake-up call','The anniversary offer'])[j];
+        b.className='shiftPost';
+        b.innerHTML='<canvas aria-hidden="true"></canvas><small>'+esc(from)+'</small><b>'+esc(detail)+'</b><span>→ '+esc(to)+'</span>';
+        handoffView(b.firstChild,j);
+      }else if(mode==='choices'&&j<3){
+        b.className='draftChoice';b.dataset.letter='ABC'[j];
+      }
+      $('recap-buttons').append(b);
+    }
+    const face=$('deskDelores');if(face)paintBust(face,{cast:'delores'},30,3);
+    narrativeText=body.innerText;
+  }
+  const back=[story?tr('Prepare the story handoff','Preparar el relevo de la historia'):tr('Back','Volver'),exit];
+  function menu(){
+    page(title,tr('✦   MAPÁCHEZ MANOR   ✦','✦   MAPÁCHEZ MANOR   ✦'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>beginRecap(i)]),back],'postcards');
+  }
+  let sawJoke=false;
+  function sceneKey(i){return 'mapachez_handoff_seen_v1_'+profile.lang+'_'+i;}
+  function hasSeen(i){try{return localStorage.getItem(sceneKey(i))==='1';}catch{return false;}}
+  function beginRecap(i){sawJoke=false;if(hasSeen(i))practice(i);else intro(i);}
+  function conversation(i){
+    if(i===0)return es?[
+      'Delores: «¿Quién autorizó la salida a las dos en la 203?»',
+      'Tú: «Un momento. Reconozco la letra».',
+      'Delores gira la nota para que la veas mejor.',
+      'Tú: «Qué pena. Es la mía».',
+      '«203 · Salida a las 14:00. Aprobada».',
+      'Delores: «¿De dónde sacaste las dos?»',
+      'Tú: «Del sistema».',
+      'Delores: «¿Y la aprobación?»',
+      'Tú: «Esa parte es de mi autoría».'
+    ]:[
+      'Delores: “Who approved a two o’clock checkout for 203?”',
+      'You: “Hang on. I recognize that handwriting.”',
+      'Delores turns the slip around so you can get a better look.',
+      'You: “Oh, that’s unfortunate. It’s mine.”',
+      '“203 · 2 PM checkout. Approved.”',
+      'Delores: “Where did you get two o’clock?”',
+      'You: “From the computer.”',
+      'Delores: “And where did you get ‘approved’?”',
+      'You: “That part was original.”'
+    ];
+    if(i===1)return es?[
+      'Delores: «¿Por qué tienes una alarma para las cinco y cuarto de la mañana?»',
+      'Tú: «Por si la centralita no recibió lo de la 204».',
+      'En la pantalla del teléfono aparece otra alarma para las 5:16.',
+      'Tú: «Por si yo tampoco me entero».',
+      '«204 · Despertar a las 5:30. Ya me encargo yo».',
+      'Delores: «A esa hora estarás en casa. ¿Qué hará el turno de noche si lee esto?»',
+      'Tú: «Dejarme dormir, espero».',
+      'Delores: «¿Y al huésped?»',
+      'Tú: «Ah. También».'
+    ]:[
+      'Delores: “Why is your alarm set for a quarter past five in the morning?”',
+      'You: “In case the operator missed my message about 204.”',
+      'A second alarm lights up on your phone. 5:16 AM.',
+      'You: “In case I miss the first one.”',
+      '“204 · Wake-up call at 5:30 AM. I’ve got it covered.”',
+      'Delores: “You’ll be home in bed. What will the night desk do if they read that?”',
+      'You: “Let me sleep, hopefully.”',
+      'Delores: “And the guest?”',
+      'You: “Oh. Them too.”'
+    ];
+    return es?[
+      'Delores: «¿Me preparas el informe del turno antes de irte?»','Tú: «¡Por supuesto!»','Delores dobla la esquina.','Tú, en voz baja: «Tengo que empezar a hacer preguntas».',
+      '«Querido turno de mañana, felicidades por haber llegado».','Compañero: «¿Acabas de felicitar al turno de morning por llegar?»','Tú: «Aquí están. Me pareció digno de reconocimiento».','Compañero: «Nadie te enseñó a escribir el informe, ¿verdad?»','Tú: «Esperaba que se notara menos».'
+    ]:[
+      'Delores: “Would you mind putting together the shift recap before you leave?”','You: “Absolutely!”','Delores disappears around the corner.','You, quietly: “I have got to start asking follow-up questions.”',
+      '“Dear Morning Shift, congratulations on your arrival.”','Coworker: “Did you just congratulate the '+next+' shift on arriving?”','You: “They made it. I thought that deserved recognition.”','Coworker: “Nobody taught you how to write a recap, did they?”','You: “I was hoping that was less apparent.”'
+    ];
+  }
+  function intro(i){
+    sawJoke=false;
+    const lines=conversation(i);
+    const speech=j=>'<div class="deskLine'+([1,3,6,8].includes(j)?' mine':'')+'">'+(j===0?'<canvas id="deskDelores" aria-hidden="true"></canvas>':'')+'<span>'+esc(lines[j])+'</span></div>';
+    const first='<div class="deskMemo"><strong>'+tr('First draft','Primer borrador')+'</strong><em>'+esc(lines[4])+'</em></div>';
+    function caught(){
+      sawJoke=true;
+      page(shifts[i],title,first+[5,6,7,8].map(speech).join(''),[[[tr('Correct the note','Corregir la nota'),tr('Hand off the call','Pasar el encargo'),tr('Show me how','Enséñame')][i],()=>{try{localStorage.setItem(sceneKey(i),'1');}catch{}practice(i);},true],back]);
+    }
+    page(shifts[i],title,speech(0)+speech(1)+para(lines[2])+speech(3)+first,[[[tr('Check the slip →','Revisar la nota →'),tr('Show Delores →','Mostrar a Delores →'),tr('Keep writing →','Seguir escribiendo →')][i],caught,true],[tr('Skip to practice','Ir a la práctica'),()=>practice(i)],back]);
+  }
+  function practice(i){
+    const c=cases[i],room=['203','204','201'][i];
+    const choices=[1,2,4].map(k=>[c[k],()=>review(k)]);
+    for(let j=choices.length-1;j>0;j--){
+      const n=Math.floor(Math.random()*(j+1));
+      [choices[j],choices[n]]=[choices[n],choices[j]];
+    }
+    function review(k){
+      if(k!==1){
+        page(tr('One more draft','Otro borrador'),shifts[i],memo(tr('Your draft','Tu borrador'),c[k])+para(c[k+1]),[[tr('Try again','Volver a intentar'),()=>practice(i),true],back]);return;
+      }
+      const status=tr(['Occupied. Checkout time unverified.','Wake-up requested. Operator reply pending.','Pillows requested. Setup unconfirmed.'][i],['Ocupada. Hora de salida sin verificar.','Llamada solicitada. Falta respuesta.','Almohadas solicitadas. Falta confirmación.'][i]);
+      page(tr('Ready to pass on','Listo para entregar'),shifts[i],memo(tr('Room ','Habitación ')+room,status+' '+c[1],true)+para(i===0?tr('Evening desk: “I’ll check with 203 and call Housekeeping before three. You can put my name on that.”','Turno de tarde: «Voy a consultar con la 203 y llamar a Pisos antes de las tres. Eso sí lo puedes poner a mi nombre».'):i===1?tr('Night desk: “I’ll follow up with the operator. Go ahead and cancel both alarms.”','Turno de noche: «Yo lo confirmo con centralita. Ya puedes quitar las dos alarmas».'):!sawJoke?tr('Morning desk: “I’ll check the pillows with Housekeeping before eight. Good catch on the rate.”','Turno de mañana: «Confirmaré las almohadas con Pisos antes de las ocho. Gracias por aclarar la tarifa».'):tr('Morning desk: “I’ll check those pillows with Housekeeping before eight. And thank you. Nobody’s ever congratulated me on getting here before.”','Turno de mañana: «Confirmaré las almohadas con Pisos antes de las ocho. Gracias. Nunca me habían felicitado por llegar».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
+    }
+    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(i===0?tr('What can the evening desk count on before the next guest arrives?','¿Qué sabe con certeza el turno de tarde antes de que llegue el próximo huésped?'):i===1?tr('Give the night desk enough detail to take over while you sleep.','Deja al turno de noche los datos necesarios para que se encargue mientras duermes.'):tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+memo(tr('Shift log','Libro de turno'),c[0]),[...choices,[tr('Replay scene','Repetir escena'),()=>intro(i)],back],'choices');
+  }
+  if(initial==null)menu();else beginRecap(initial);
+}
+
+const recapIntroduced=new WeakSet();
 function openHandoff(){
+  if(!state.flags.finaleSeen)return;
+  if(recapIntroduced.has(state))return writeStoryHandoff();
+  recapLesson(2,()=>{recapIntroduced.add(state);writeStoryHandoff();},true);
+}
+function writeStoryHandoff(){
   if(!state.flags.finaleSeen)return;
   const notes=getHandoffNotes(state);
   openModal(titleHTML('Leave the next shift a good beginning','THE LAST ACT OF CARE')+'<p class="modal-description">Select the notes to pass on. Include the current access status, the allergy requirement, and the rehearsal commitment. The wording reflects what actually happened.</p>'+skCard('handoff')+'<div id="handoff-notes"></div><div class="action-row"><button class="primary-button" id="finish-shift">Save handoff &amp; finish the evening</button></div>');
@@ -4716,7 +4934,20 @@ function finishShift(){
   const again=document.createElement('button');again.className='secondary-button';again.textContent=t('Another quick shift');again.onclick=startQuickShift;
   const pins=document.createElement('button');pins.className='secondary-button';pins.textContent=t('See my pins');pins.onclick=()=>openMemoryBook('pins');
   const done=document.createElement('button');done.className='primary-button';done.textContent=titleVisible?t('Done'):t('Back to the manor');done.onclick=closeModal;
-  row.append(again,pins,done);
+  const recap=document.createElement('button');
+  recap.className='secondary-button';
+  recap.textContent=profile.lang==='es'?'Practicar el relevo':'Practice a handoff';
+  recap.onclick=()=>{
+    // Preserve the actual results and their handlers without awarding rewards twice.
+    const results=[...body.childNodes],wide=modal.classList.contains('wide');
+    recapLesson(null,()=>{
+      openModal('',wide);
+      body.replaceChildren(...results);
+      narrativeText=body.innerText;
+      recap.focus();
+    });
+  };
+  row.append(recap,again,pins,done);
   if(perfect&&!settings.motion)confetti();sound('seal');checkPins();renderGrowth();
 }
 
@@ -5173,6 +5404,7 @@ function translateTitle(){
   set('#begin',t('Begin your night')+' ');set('#title-quick',t('✨ Quick shift · 3 min'));set('#explore-festival',t('Explore the festival')+' ');
   set('#title-training',t('Training desk'));set('#title-memories',t('Memory Book'));set('#title-settings',t('Comfort & sound'));
   set('#title-screen .title-foot',t('Explore. Listen. Leave things a little better.'));
+  $('title-handoff').textContent=profile.lang==='es'?'El arte del relevo':'The Art of the Handoff';
   document.documentElement.lang=profile.lang;
   const narrate=$('narrate');if(narrate&&narrate.lastChild)narrate.lastChild.nodeValue=' '+t('Read this aloud');
   const storyOpenModal=openModal;openModal=function(){storyOpenModal.apply(this,arguments);$('modal-hint').textContent=t('Esc to close');};
@@ -5427,7 +5659,8 @@ function printTeam(all){
 /* Wire it in. */
 translateTitle();renderTitleMode();renderGrowth();
 const setupHome=$('home').onclick;$('home').onclick=function(){setupHome.apply(this,arguments);renderTitleMode();};
-if(!profile.mode&&!resume&&growth.answers===0)requestAnimationFrame(()=>openChooser(true));
+function wantsHandoff(){return location.hash==='#handoff'||new URLSearchParams(location.search).get('lesson')==='handoff';}
+if(!wantsHandoff()&&!profile.mode&&!resume&&growth.answers===0)requestAnimationFrame(()=>openChooser(true));
 /* ==== end SETUP v1 UI ==== */
 
 /* ==== FUN v1: rush hour, regulars who remember you, the lily mystery, surprise nights
@@ -11427,6 +11660,7 @@ function openCourses(){
   for(const S of MC.courses){const r=mc.courses[S.id],wait=mcWait(S.id);
     if(wait)card('mc-wait-'+S.id,S.icon,S.title,wait===1?MC.waitOne:cf(MC.waitMany,{n:wait}),'',{lock:true});
     else card('mc-open-'+S.id,S.icon,S.title,S.short,r.passed?MC.passed:r.mods.length+' / '+S.mods.length,{got:!!r.passed},()=>openMcCourse(S.id));}
+  card('mc-recap','📝',profile.lang==='es'?'El arte del relevo':'The Art of the Handoff',profile.lang==='es'?'Práctica libre · Mañana, tarde y noche':'Free practice · Morning, evening and overnight','→',{},()=>recapLesson(null,openCourses));
   const m=card('mc-master','👑',MC.masterT,mc.master.passed?MC.masterGot:MC.masterD,mc.master.passed?'→':n+' / 4',{got:!!mc.master.passed,next:!!mc.master.passed},mc.master.passed?openMcMaster:null);
   m.classList.add('mc-master');if(!mc.master.passed)m.disabled=true;
   const back=document.createElement('button');back.className='primary-button';back.textContent=titleVisible?t('Done'):t('Back to the manor');back.onclick=closeModal;$('mc-actions').append(back);
@@ -14684,6 +14918,9 @@ PINS.push(
 renderGrowth();checkPins();
 /* ==== end FRIENDS v1 ==== */
 
+$('title-handoff').onclick=()=>recapLesson(null,closeModal);
+window.addEventListener('hashchange',()=>{if(location.hash==='#handoff')recapLesson(null,closeModal);});
+if(wantsHandoff())requestAnimationFrame(()=>recapLesson(null,closeModal));
 /* Opening a credential link (?cert=...) shows that certificate. Kept last, after every course registers. */
 {const d=certParse(location.search);if(d)setTimeout(()=>certView(d),0);}
 
