@@ -407,6 +407,7 @@ body.large-text .fun-night p,body.large-text .fun-remember,body.large-text .fun-
       <p class="chapter-label">CHAPTER ONE</p>
       <h2>The Midnight Rehearsal</h2>
       <p class="title-copy">A quiet hotel. Three unfinished stories.<br>Some nights are worth staying up for.</p>
+      <button id="title-handoff" class="primary-button" type="button" aria-haspopup="dialog">The Art of the Handoff</button>
       <div class="title-actions"><button id="begin" class="primary-button">Begin your night <svg><use href="#arrow"/></svg></button><button id="title-who" class="glass-button" type="button" aria-haspopup="dialog">🎨 Character Creator</button><button id="title-quick" class="glass-button" aria-keyshortcuts="Q">✨ Quick shift · 3 min</button><button id="continue" class="glass-button" hidden>Continue your evening</button><button id="explore-festival" class="glass-button">Explore the festival <svg><use href="#arrow"/></svg></button><button id="title-training" class="glass-button">Training desk</button><button id="title-memories" class="glass-button" aria-keyshortcuts="M">Memory Book</button></div>
       <p class="title-foot">Explore. Listen. Leave things a little better.</p>
     </div>
@@ -4358,7 +4359,7 @@ function openJournal(){
 }
 /* The Art of the Handoff. Practice notes stay separate from live story flags. */
 function recapLesson(initial, exit, story=false){
-  const es=lang==='es', tr=(a,b)=>es?b:a;
+  const es=profile.lang==='es', tr=(a,b)=>es?b:a;
   const title=tr('The Art of the Handoff','El arte del relevo');
   const names=es?['mañana','tarde','noche']:['morning','evening','overnight'];
   const shifts=es?['Mañana → Tarde','Tarde → Noche','Noche → Mañana']:['Morning → Evening','Evening → Overnight','Overnight → Morning'];
@@ -4778,7 +4779,7 @@ function finishShift(){
   const done=document.createElement('button');done.className='primary-button';done.textContent=titleVisible?t('Done'):t('Back to the manor');done.onclick=closeModal;
   const recap=document.createElement('button');
   recap.className='secondary-button';
-  recap.textContent=lang==='es'?'Practicar el relevo':'Practice a handoff';
+  recap.textContent=profile.lang==='es'?'Practicar el relevo':'Practice a handoff';
   recap.onclick=()=>{
     // Preserve the actual results and their handlers without awarding rewards twice.
     const results=[...body.childNodes],wide=modal.classList.contains('wide');
@@ -5246,6 +5247,7 @@ function translateTitle(){
   set('#begin',t('Begin your night')+' ');set('#title-quick',t('✨ Quick shift · 3 min'));set('#explore-festival',t('Explore the festival')+' ');
   set('#title-training',t('Training desk'));set('#title-memories',t('Memory Book'));set('#title-settings',t('Comfort & sound'));
   set('#title-screen .title-foot',t('Explore. Listen. Leave things a little better.'));
+  $('title-handoff').textContent=profile.lang==='es'?'El arte del relevo':'The Art of the Handoff';
   document.documentElement.lang=profile.lang;
   const narrate=$('narrate');if(narrate&&narrate.lastChild)narrate.lastChild.nodeValue=' '+t('Read this aloud');
   const storyOpenModal=openModal;openModal=function(){storyOpenModal.apply(this,arguments);$('modal-hint').textContent=t('Esc to close');};
@@ -5500,7 +5502,8 @@ function printTeam(all){
 /* Wire it in. */
 translateTitle();renderTitleMode();renderGrowth();
 const setupHome=$('home').onclick;$('home').onclick=function(){setupHome.apply(this,arguments);renderTitleMode();};
-if(!profile.mode&&!resume&&growth.answers===0)requestAnimationFrame(()=>openChooser(true));
+function wantsHandoff(){return location.hash==='#handoff'||new URLSearchParams(location.search).get('lesson')==='handoff';}
+if(!wantsHandoff()&&!profile.mode&&!resume&&growth.answers===0)requestAnimationFrame(()=>openChooser(true));
 /* ==== end SETUP v1 UI ==== */
 
 /* ==== FUN v1: rush hour, regulars who remember you, the lily mystery, surprise nights
@@ -11500,7 +11503,7 @@ function openCourses(){
   for(const S of MC.courses){const r=mc.courses[S.id],wait=mcWait(S.id);
     if(wait)card('mc-wait-'+S.id,S.icon,S.title,wait===1?MC.waitOne:cf(MC.waitMany,{n:wait}),'',{lock:true});
     else card('mc-open-'+S.id,S.icon,S.title,S.short,r.passed?MC.passed:r.mods.length+' / '+S.mods.length,{got:!!r.passed},()=>openMcCourse(S.id));}
-  card('mc-recap','📝',lang==='es'?'El arte del relevo':'The Art of the Handoff',lang==='es'?'Práctica libre · Mañana, tarde y noche':'Free practice · Morning, evening and overnight','→',{},()=>recapLesson(null,openCourses));
+  card('mc-recap','📝',profile.lang==='es'?'El arte del relevo':'The Art of the Handoff',profile.lang==='es'?'Práctica libre · Mañana, tarde y noche':'Free practice · Morning, evening and overnight','→',{},()=>recapLesson(null,openCourses));
   const m=card('mc-master','👑',MC.masterT,mc.master.passed?MC.masterGot:MC.masterD,mc.master.passed?'→':n+' / 4',{got:!!mc.master.passed,next:!!mc.master.passed},mc.master.passed?openMcMaster:null);
   m.classList.add('mc-master');if(!mc.master.passed)m.disabled=true;
   const back=document.createElement('button');back.className='primary-button';back.textContent=titleVisible?t('Done'):t('Back to the manor');back.onclick=closeModal;$('mc-actions').append(back);
@@ -14758,6 +14761,9 @@ PINS.push(
 renderGrowth();checkPins();
 /* ==== end FRIENDS v1 ==== */
 
+$('title-handoff').onclick=()=>recapLesson(null,closeModal);
+window.addEventListener('hashchange',()=>{if(location.hash==='#handoff')recapLesson(null,closeModal);});
+if(wantsHandoff())requestAnimationFrame(()=>recapLesson(null,closeModal));
 /* Opening a credential link (?cert=...) shows that certificate. Kept last, after every course registers. */
 {const d=certParse(location.search);if(d)setTimeout(()=>certView(d),0);}
 
