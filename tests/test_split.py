@@ -144,6 +144,27 @@ class Split(hbase.Hms):
         self.assertTrue(self.ev('split.on'))
         self.assertTrue(self.ev('state.flags.splitMarker===true'), 'The saved evening is continued, not replaced')
 
+    def test_08_the_check_in_e_course_stays_in_the_drawer_beside_the_manor(self):
+        self.manor_open_hms()
+        self.page.evaluate("document.querySelectorAll('#modal-body details').forEach(d=>d.open=true)")
+        self.page.locator('#co-hms').click()
+        self.page.wait_for_timeout(200)
+        self.assertIn('Check-In', self.page.locator('#modal-heading').inner_text())
+        self.assertTrue(self.ev('split.on'), 'The e-course opened from the desk computer keeps the manor above')
+        b = self.boxes()
+        self.assertGreater(b['c'][3] - b['c'][1], 100, 'The manor is still on screen')
+        self.shot('09-e-course-in-drawer.png')
+        first = self.page.locator('#modal-body button:not([disabled])', has_text='1')
+        if first.count():
+            first.first.click()
+            self.page.wait_for_timeout(200)
+            self.assertTrue(self.ev('split.on'), 'A lesson inside the e-course stays in the drawer too')
+        self.page.keyboard.press('Escape')
+        self.page.wait_for_timeout(100)
+        self.assertFalse(self.ev('split.on'))
+        self.ev("openModal('<h2 id=\"modal-heading\">Hi</h2>')")
+        self.assertFalse(self.ev("modal.classList.contains('split')"), 'Windows opened later from the manor stay centered')
+
 
 class PhoneSplit(Split):
     def setUp(self, viewport=None):
