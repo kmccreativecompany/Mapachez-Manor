@@ -379,6 +379,47 @@ body.large-text .fun-night p,body.large-text .fun-remember,body.large-text .fun-
 .overheard-stage.chat-thought{padding:8px 12px;border:1px dashed #b6a57b;background:#f7f0de;border-radius:12px;font-style:italic}
 </style>
   
+<style>
+#modal:has(.recapDesk){width:min(790px,95vw);padding:0;background:#123c36;color:#fff1cb;border:3px double #d4ad69;border-radius:16px}
+#modal:has(.recapDesk) .modal-bottom{margin:0;padding:10px 22px;color:#e2d8be;border-color:#ffffff30;background:#123c36}
+#modal:has(.recapDesk) .text-button{color:#ffdf96}
+.recapDesk{padding:26px clamp(14px,3vw,34px) 23px;text-align:center;background:radial-gradient(ellipse at top,#2c584a,transparent 80%)}
+.recapDesk .overline{color:#f4cf89;letter-spacing:.18em}
+.recapDesk #modal-heading{font:normal clamp(26px,4vw,38px)/1.15 Georgia,serif;color:#fff2d2;margin:9px 0}
+.recapDesk .modal-description{color:#f8edd4;margin:8px 0;font-size:16px;line-height:1.45}
+#recap-buttons{display:grid;gap:10px;margin-top:18px}
+#recap-buttons.postcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#recap-buttons button{white-space:normal;height:auto;min-height:44px;line-height:1.35;cursor:pointer}
+#recap-buttons .shiftPost{overflow:hidden;display:block;padding:6px;background:#fff0cd;color:#193f38;border:2px solid #d4ae69;border-radius:9px;box-shadow:0 6px 0 #071e1e70;text-align:left}
+.shiftPost canvas{display:block;width:100%;image-rendering:pixelated;border-radius:4px}
+.shiftPost b,.shiftPost small,.shiftPost span{display:block;margin:7px 6px}
+.shiftPost b{font:normal 23px Georgia,serif}
+.shiftPost small{font:bold 11px Arial,sans-serif;letter-spacing:.1em;color:#863d35;text-transform:uppercase}
+.shiftPost span{font:14px Arial,sans-serif}
+#recap-buttons .deskBack{grid-column:1/-1;justify-self:center;background:transparent;color:#ffdfa4;text-decoration:underline;border:none}
+#recap-buttons .draftChoice{display:flex;align-items:center;gap:12px;text-align:left;background:#fff3d9;color:#213d37;padding:12px;border:2px solid #c7a366;border-radius:8px;font:16px/1.4 Georgia,serif}
+.draftChoice::before{content:attr(data-letter);padding:6px 10px;background:#79384a;border-radius:50%;color:#ffebbc}
+#recap-buttons button:is(:hover,:focus-visible){outline:3px solid #ffdc8a;outline-offset:3px;filter:brightness(1.05)}
+.deskMemo{position:relative;color:#303934;margin:16px auto;padding:16px 20px;background:repeating-linear-gradient(transparent 0 27px,#b5966430 27px 28px),#fff1d2;border-left:6px solid #a05148;text-align:left;border-radius:3px;box-shadow:0 5px 0 #977147,0 10px 14px #0003;font:18px/28px Georgia,serif}
+.deskMemo strong{display:block;color:#873745;font:bold 12px/24px Arial;letter-spacing:.14em;text-transform:uppercase}
+.deskMemo.done:after{content:'✓';position:absolute;top:-15px;right:12px;border-radius:50%;background:#923744;color:#ffe1a9;width:43px;line-height:43px;font-size:26px;text-align:center;border:4px double #fac57a;transform:rotate(12deg)}
+.deskLine{display:flex;text-align:left;align-items:center;gap:12px;margin:7px auto;padding:8px 12px;border-radius:10px;background:#08292170;color:#fff2d5;font:16px/1.4 Georgia,serif}
+.deskLine canvas{width:50px;image-rendering:pixelated;flex:none}
+.deskLine.mine{margin-left:10%;background:#faf0ce18}
+#modal:has(.recapDesk) #modal-hint{color:#d8ceae;opacity:1}
+.recapDesk .deskMemo:not(.done) em{font:italic 19px/28px Georgia,serif}
+#recap-buttons .shiftPost:hover{transform:translateY(-3px)}
+@media(prefers-reduced-motion:reduce){#recap-buttons .shiftPost:hover{transform:none}}
+@media(max-width:620px){
+#recap-buttons.postcards{grid-template-columns:1fr}
+#recap-buttons .shiftPost{display:grid;grid-template-columns:36% 1fr;column-gap:6px;align-items:center}
+.shiftPost canvas{grid-row:1/4}
+.shiftPost b,.shiftPost small,.shiftPost span{margin:3px 4px}
+.shiftPost b{font-size:20px}
+.recapDesk .overline{display:block;padding:0 28px}
+.deskMemo{padding:12px;font-size:16px}
+}
+</style>
 </head>
 <body>
   <svg aria-hidden="true" class="symbol-library" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -4358,6 +4399,49 @@ function openJournal(){
   narrativeText=body.innerText;
 }
 /* The Art of the Handoff. Practice notes stay separate from live story flags. */
+// Miniature shift postcards. Integer pixels keep the roofline crisp at small sizes.
+function handoffView(cv,i){
+  cv.width=112;cv.height=86;
+  const ctx=cv.getContext('2d'),night=i===2;
+  function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+  function oval(x,y,r,h,c){for(let k=-h;k<=h;k++){const w=Math.round(r*Math.sqrt(1-k*k/(h*h)));box(x-w,y+k,w*2+1,1,c);}}
+  const sky=[['#72bfc9','#9bdbdc','#d7ebcc','#fff2be'],['#945f88','#da7983','#fa9970','#ffd080'],['#182243','#24376a','#41518a','#846a9e']][i];
+  sky.forEach((c,j)=>box(0,j*10,112,11,c));
+  if(night)for(let k=0;k<36;k++){let x=k*43%111,y=k*k*7%31;box(x,y,1,1,'#ffefbf');if(k%8===0){box(x-1,y,3,1,'#fff7ce');box(x,y-1,1,3,'#fff7ce');}}
+  const sun=[24,85,83][i],sy=[16,25,14][i];
+  oval(sun,sy,8,8,night?'#fff8ce':'#fff4b0');
+  if(night)oval(sun-3,sy-3,7,7,sky[1]);
+  else for(const [x,y] of [[9,22],[70,11],[93,17],[33,8]]){
+    const cloud=i?'#ffc596':'#fffad8';box(x,y,21,2,cloud);box(x+5,y-2,12,2,cloud);box(x+7,y-4,5,2,cloud);
+  }
+  const shade=['#285a50','#553750','#16273e'][i],leaf=['#54804c','#a44e43','#224558'][i],roof=['#35555a','#4b394c','#182238'][i],wall=['#ffe5ab','#e69b6c','#666087'][i],lit=['#53949a','#ffe491','#ffda76'][i];
+  box(0,40,112,46,shade);
+  for(let x=0;x<115;x+=6)oval(x,41,7,4+x%7,leaf);
+  function tower(x,y,w,h){
+    box(x-w,y,w*2+1,h,wall);box(x-w,y,3,h,shade);box(x-w,y,w*2,2,'#9a5650');
+    for(let l=0;l<w+4;l++){let a=Math.min(l,w+2);box(x-a,y-w-4+l,a*2+1,1,roof);box(x-a,y-w-4+l,1,1,'#c98b61');}
+    box(x-w-3,y-1,w*2+7,1,'#f6c681');
+    for(let j=y+4;j<y+h-5;j+=10)for(let k=x-w+5;k<=x+w-3;k+=7){
+      box(k-1,j-1,5,7,roof);box(k,j,3,5,lit);box(k,j+2,3,1,roof);box(k-1,j+6,5,1,'#ffcc86');
+    }
+  }
+  box(19,34,74,29,wall);box(19,31,74,8,roof);
+  for(let x=23;x<93;x+=6){box(x,42,4,14,roof);box(x+1,43,2,6,lit);}
+  tower(25,35,9,29);tower(87,35,9,29);tower(56,31,13,34);
+  box(56,8,1,10,roof);box(57,8,7,4,'#ae3449');box(64,9,2,2,'#ae3449');
+  oval(56,25,4,4,'#e7ad60');oval(56,25,3,3,'#fff2be');box(56,23,1,3,roof);box(56,25,2,1,roof);
+  box(46,49,21,15,roof);box(49,51,15,13,'#ad5144');box(51,52,11,12,'#ffd273');box(56,52,1,12,roof);
+  for(let k=0;k<5;k++)box(42-k,45+k,29+k*2,1,k===4?'#ffd690':'#883847');
+  for(let k=0;k<22;k++)box(48-k,64+k,17+2*k,1,k%3?'#d69e70':'#ad765e');
+  for(const x of [6,106,13,99]){
+    box(x-1,30,3,40,roof);oval(x,35,8,18,shade);oval(x-2,31,6,16,leaf);
+  }
+  for(let k=0;k<42;k++){
+    let x=k*13%39;if(k%2)x=112-x;let y=69+k%17;
+    oval(x,y,6,5,shade);oval(x,y-2,5,3,leaf);box(x,y-3,2,2,k%3?'#ffb38a':'#ffedb2');
+  }
+  for(const x of [35,77]){box(x-1,56,3,18,roof);box(x-4,51,9,10,roof);box(x-2,52,5,7,'#ffe096');box(x-1,53,3,4,'#fff9c6');box(x-2,49,5,2,roof);box(x,47,1,2,roof);}
+}
 function recapLesson(initial, exit, story=false){
   const es=profile.lang==='es', tr=(a,b)=>es?b:a;
   const title=tr('The Art of the Handoff','El arte del relevo');
@@ -4373,17 +4457,32 @@ function recapLesson(initial, exit, story=false){
     ['201 arrives at 8 AM on the Manor anniversary rate. Feather-free pillows requested. Housekeeping hasn’t confirmed yet.','Morning desk, confirm feather-free pillows with Housekeeping before the 8 AM arrival.','Write the couple a happy anniversary card.','It’s the Manor’s anniversary. The guests haven’t mentioned a celebration.','Everything is ready for 8 AM.','The pillow request still needs confirmation.']
   ];
   const para=s=>'<p class="modal-description">'+esc(s)+'</p>';
-  function page(heading,kicker,html,buttons){
-    openModal(titleHTML(heading,kicker)+html+'<div id="recap-buttons" style="display:grid;gap:10px;margin-top:16px"></div>');
-    for(const [label,run,primary] of buttons){
-      const b=document.createElement('button');b.type='button';b.className=primary?'primary-button':'secondary-button';
-      b.style.cssText='white-space:normal;height:auto;min-height:44px;line-height:1.4';b.textContent=label;b.onclick=run;$('recap-buttons').append(b);
+  function memo(label,note,done=false){
+    return '<div class="deskMemo'+(done?' done':'')+'"><strong>'+esc(label)+'</strong>'+esc(note)+'</div>';
+  }
+  function page(heading,kicker,html,buttons,mode=''){
+    openModal('<section class="recapDesk">'+titleHTML(heading,kicker)+html+'<div id="recap-buttons" class="'+mode+'"></div></section>',true);
+    for(const [j,[label,run,primary]] of buttons.entries()){
+      const b=document.createElement('button');b.type='button';b.onclick=run;
+      b.className=primary?'primary-button':run===exit?'deskBack':'secondary-button';
+      b.textContent=label;
+      if(mode==='postcards'&&j<3){
+        const [from,to]=label.split(' → ');
+        const detail=(es?['Salida sin verificar','Llamada para despertar','Tarifa de aniversario']:['Checkout timing','The wake-up call','The anniversary offer'])[j];
+        b.className='shiftPost';
+        b.innerHTML='<canvas aria-hidden="true"></canvas><small>'+esc(from)+'</small><b>'+esc(detail)+'</b><span>→ '+esc(to)+'</span>';
+        handoffView(b.firstChild,j);
+      }else if(mode==='choices'&&j<3){
+        b.className='draftChoice';b.dataset.letter='ABC'[j];
+      }
+      $('recap-buttons').append(b);
     }
+    const face=$('deskDelores');if(face)paintBust(face,{cast:'delores'},30,3);
     narrativeText=body.innerText;
   }
   const back=[story?tr('Prepare the story handoff','Preparar el relevo de la historia'):tr('Back','Volver'),exit];
   function menu(){
-    page(title,tr('PRACTICE','PRÁCTICA'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>intro(i)]),back]);
+    page(title,tr('✦   MAPÁCHEZ MANOR   ✦','✦   MAPÁCHEZ MANOR   ✦'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>intro(i)]),back],'postcards');
   }
   function intro(i){
     const next=names[(i+1)%3];
@@ -4394,19 +4493,24 @@ function recapLesson(initial, exit, story=false){
       'Delores: “Would you mind putting together the shift recap before you leave?”','You: “Absolutely!”','Delores disappears around the corner.','You, quietly: “I have got to start asking follow-up questions.”',
       '“Dear '+next[0].toUpperCase()+next.slice(1)+' Shift, congratulations on your arrival.”','Coworker: “Did you just congratulate the '+next+' shift on arriving?”','You: “They made it. I thought that deserved recognition.”','Coworker: “Nobody taught you how to write a recap, did they?”','You: “I was hoping that was less apparent.”'
     ];
-    page(shifts[i],title,lines.map((s,j)=>j===4?'<blockquote>'+para(s)+'</blockquote>':para(s)).join(''),[[tr('Show me how','Enséñame'),()=>practice(i),true],back]);
+    const speech=j=>'<div class="deskLine'+([1,3,6,8].includes(j)?' mine':'')+'">'+(j===0?'<canvas id="deskDelores" aria-hidden="true"></canvas>':'')+'<span>'+esc(lines[j])+'</span></div>';
+    const first='<div class="deskMemo"><strong>'+tr('First draft','Primer borrador')+'</strong><em>'+esc(lines[4])+'</em></div>';
+    function caught(){
+      page(shifts[i],title,first+[5,6,7,8].map(speech).join(''),[[tr('Show me how','Enséñame'),()=>practice(i),true],back]);
+    }
+    page(shifts[i],title,speech(0)+speech(1)+para(lines[2])+speech(3)+first,[[tr('Keep writing →','Seguir escribiendo →'),caught,true],[tr('Skip to practice','Ir a la práctica'),()=>practice(i)],back]);
   }
   function practice(i){
     const c=cases[i],room=['203','204','201'][i];
     const choices=[1,2,4].map(k=>[c[k],()=>review(k)]);
     function review(k){
       if(k!==1){
-        page(tr('One more draft','Otro borrador'),shifts[i],para(c[k])+para(c[k+1]),[[tr('Try again','Volver a intentar'),()=>practice(i),true],back]);return;
+        page(tr('One more draft','Otro borrador'),shifts[i],memo(tr('Your draft','Tu borrador'),c[k])+para(c[k+1]),[[tr('Try again','Volver a intentar'),()=>practice(i),true],back]);return;
       }
       const status=tr(['Occupied. Checkout time unverified.','Wake-up requested. Operator reply pending.','Pillows requested. Setup unconfirmed.'][i],['Ocupada. Hora de salida sin verificar.','Llamada solicitada. Falta respuesta.','Almohadas solicitadas. Falta confirmación.'][i]);
-      page(tr('Ready to pass on','Listo para entregar'),shifts[i],para(room+' · '+status)+para(c[1])+para(tr('Coworker: “Now I know what happened, what’s still open, who’s taking it and when. You can keep the congratulations.”','Compañero: «Ya sé qué pasó, qué falta, quién se encarga y para cuándo. Puedes dejar la felicitación».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
+      page(tr('Ready to pass on','Listo para entregar'),shifts[i],memo(tr('Room ','Habitación ')+room,status+' '+c[1],true)+para(tr('Coworker: “Now I know what happened, what’s still open, who’s taking it and when. You can keep the congratulations.”','Compañero: «Ya sé qué pasó, qué falta, quién se encarga y para cuándo. Puedes dejar la felicitación».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
     }
-    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+para(c[0]),[...choices.slice(i+1),...choices.slice(0,i+1),back]);
+    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+memo(tr('Shift log','Libro de turno'),c[0]),[...choices.slice(i+1),...choices.slice(0,i+1),back],'choices');
   }
   if(initial==null)menu();else intro(initial);
 }
