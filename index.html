@@ -4356,7 +4356,67 @@ function openJournal(){
   if(!state.log.length)$('journal-entries').innerHTML='<p class="modal-description">Your evening begins at the front desk.</p>';
   narrativeText=body.innerText;
 }
+/* The Art of the Handoff. Practice notes stay separate from live story flags. */
+function recapLesson(initial, exit, story=false){
+  const es=lang==='es', tr=(a,b)=>es?b:a;
+  const title=tr('The Art of the Handoff','El arte del relevo');
+  const names=es?['mañana','tarde','noche']:['morning','evening','overnight'];
+  const shifts=es?['Mañana → Tarde','Tarde → Noche','Noche → Mañana']:['Morning → Evening','Evening → Overnight','Overnight → Morning'];
+  const cases=es?[
+    ['La 203 llega a las 15:00. La habitación sigue ocupada. La salida de las 14:00 figura en el sistema sin aprobación.','Recepción debe confirmar la salida y coordinar la limpieza antes de las 15:00.','Salida tardía aprobada para las 14:00.','La hora del sistema no confirma una salida tardía.','El huésped anterior se levantó tarde.','No sabemos por qué sigue allí.'],
+    ['La 204 pidió una llamada a las 5:30. Avisaste a la centralita. Aún no ha respondido.','El turno de noche debe confirmar con centralita la llamada de las 5:30.','Llamada de las 5:30 confirmada.','Enviar la solicitud es solo el primer paso.','La centralita siempre se olvida.','Una acusación no ayuda a cumplir la promesa.'],
+    ['La 201 llega a las 8:00 con la tarifa aniversario del hotel. Pidió almohadas sin plumas. Falta confirmación.','Recepción debe confirmar con Pisos las almohadas sin plumas antes de las 8:00.','Preparar una tarjeta de aniversario para la pareja.','El aniversario es del hotel. No sabemos si celebran algo.','Todo listo para las 8:00.','Todavía falta la confirmación de Pisos.']
+  ]:[
+    ['203 is due at 3 PM. The room is still occupied. The system shows 2 PM checkout. No approval is recorded.','Front Desk, verify checkout and coordinate with Housekeeping before the 3 PM arrival.','Late checkout approved for 2 PM.','A time on the screen alone cannot confirm approval.','The guest must have slept in.','We know the room is occupied. The reason is a guess.'],
+    ['204 requested a 5:30 AM wake-up call. You sent the request to the operator. No reply yet.','Overnight desk, confirm the 5:30 AM wake-up call with the operator before it’s due.','Wake-up call confirmed for 5:30 AM.','You sent the request. The operator still needs to confirm it.','The operator always forgets.','Blame leaves the next person guessing what to do.'],
+    ['201 arrives at 8 AM on the Manor anniversary rate. Feather-free pillows requested. Housekeeping hasn’t confirmed yet.','Morning desk, confirm feather-free pillows with Housekeeping before the 8 AM arrival.','Write the couple a happy anniversary card.','It’s the Manor’s anniversary. The guests haven’t mentioned a celebration.','Everything is ready for 8 AM.','The pillow request still needs confirmation.']
+  ];
+  const para=s=>'<p class="modal-description">'+esc(s)+'</p>';
+  function page(heading,kicker,html,buttons){
+    openModal(titleHTML(heading,kicker)+html+'<div id="recap-buttons" style="display:grid;gap:10px;margin-top:16px"></div>');
+    for(const [label,run,primary] of buttons){
+      const b=document.createElement('button');b.type='button';b.className=primary?'primary-button':'secondary-button';
+      b.style.cssText='white-space:normal;height:auto;min-height:44px;line-height:1.4';b.textContent=label;b.onclick=run;$('recap-buttons').append(b);
+    }
+    narrativeText=body.innerText;
+  }
+  const back=[story?tr('Prepare the story handoff','Preparar el relevo de la historia'):tr('Back','Volver'),exit];
+  function menu(){
+    page(title,tr('PRACTICE','PRÁCTICA'),para(tr('Which shift are you finishing?','¿Qué turno estás terminando?')),[...shifts.map((s,i)=>[s,()=>intro(i)]),back]);
+  }
+  function intro(i){
+    const next=names[(i+1)%3];
+    const lines=es?[
+      'Delores: «¿Me preparas el informe del turno antes de irte?»','Tú: «¡Por supuesto!»','Delores dobla la esquina.','Tú, en voz baja: «Tengo que empezar a hacer preguntas».',
+      '«Querido turno de '+next+', felicidades por haber llegado».','Compañero: «¿Acabas de felicitar al turno de '+next+' por llegar?»','Tú: «Aquí están. Me pareció digno de reconocimiento».','Compañero: «Nadie te enseñó a escribir el informe, ¿verdad?»','Tú: «Esperaba que se notara menos».'
+    ]:[
+      'Delores: “Would you mind putting together the shift recap before you leave?”','You: “Absolutely!”','Delores disappears around the corner.','You, quietly: “I have got to start asking follow-up questions.”',
+      '“Dear '+next[0].toUpperCase()+next.slice(1)+' Shift, congratulations on your arrival.”','Coworker: “Did you just congratulate the '+next+' shift on arriving?”','You: “They made it. I thought that deserved recognition.”','Coworker: “Nobody taught you how to write a recap, did they?”','You: “I was hoping that was less apparent.”'
+    ];
+    page(shifts[i],title,lines.map((s,j)=>j===4?'<blockquote>'+para(s)+'</blockquote>':para(s)).join(''),[[tr('Show me how','Enséñame'),()=>practice(i),true],back]);
+  }
+  function practice(i){
+    const c=cases[i],room=['203','204','201'][i];
+    const choices=[1,2,4].map(k=>[c[k],()=>review(k)]);
+    function review(k){
+      if(k!==1){
+        page(tr('One more draft','Otro borrador'),shifts[i],para(c[k])+para(c[k+1]),[[tr('Try again','Volver a intentar'),()=>practice(i),true],back]);return;
+      }
+      const status=tr(['Occupied. Checkout time unverified.','Wake-up requested. Operator reply pending.','Pillows requested. Setup unconfirmed.'][i],['Ocupada. Hora de salida sin verificar.','Llamada solicitada. Falta respuesta.','Almohadas solicitadas. Falta confirmación.'][i]);
+      page(tr('Ready to pass on','Listo para entregar'),shifts[i],para(room+' · '+status)+para(c[1])+para(tr('Coworker: “Now I know what happened, what’s still open, who’s taking it and when. You can keep the congratulations.”','Compañero: «Ya sé qué pasó, qué falta, quién se encarga y para cuándo. Puedes dejar la felicitación».')),[[back[0],exit,true],[tr('Practice another shift','Practicar otro turno'),menu]]);
+    }
+    page(tr('Which line would you add?','¿Qué línea añadirías?'),shifts[i],para(tr('Start with the room and the facts. Then tell the next person what still needs doing, who owns it and when.','Empieza con la habitación y los hechos. Indica qué falta, quién se encarga y para cuándo.'))+para(c[0]),[...choices.slice(i+1),...choices.slice(0,i+1),back]);
+  }
+  if(initial==null)menu();else intro(initial);
+}
+
+const recapIntroduced=new WeakSet();
 function openHandoff(){
+  if(!state.flags.finaleSeen)return;
+  if(recapIntroduced.has(state))return writeStoryHandoff();
+  recapLesson(2,()=>{recapIntroduced.add(state);writeStoryHandoff();},true);
+}
+function writeStoryHandoff(){
   if(!state.flags.finaleSeen)return;
   const notes=getHandoffNotes(state);
   openModal(titleHTML('Leave the next shift a good beginning','THE LAST ACT OF CARE')+'<p class="modal-description">Select the notes to pass on. Include the current access status, the allergy requirement, and the rehearsal commitment. The wording reflects what actually happened.</p>'+skCard('handoff')+'<div id="handoff-notes"></div><div class="action-row"><button class="primary-button" id="finish-shift">Save handoff &amp; finish the evening</button></div>');
@@ -4716,7 +4776,20 @@ function finishShift(){
   const again=document.createElement('button');again.className='secondary-button';again.textContent=t('Another quick shift');again.onclick=startQuickShift;
   const pins=document.createElement('button');pins.className='secondary-button';pins.textContent=t('See my pins');pins.onclick=()=>openMemoryBook('pins');
   const done=document.createElement('button');done.className='primary-button';done.textContent=titleVisible?t('Done'):t('Back to the manor');done.onclick=closeModal;
-  row.append(again,pins,done);
+  const recap=document.createElement('button');
+  recap.className='secondary-button';
+  recap.textContent=lang==='es'?'Practicar el relevo':'Practice a handoff';
+  recap.onclick=()=>{
+    // Preserve the actual results and their handlers without awarding rewards twice.
+    const results=[...body.childNodes],wide=modal.classList.contains('wide');
+    recapLesson(null,()=>{
+      openModal('',wide);
+      body.replaceChildren(...results);
+      narrativeText=body.innerText;
+      recap.focus();
+    });
+  };
+  row.append(recap,again,pins,done);
   if(perfect&&!settings.motion)confetti();sound('seal');checkPins();renderGrowth();
 }
 
@@ -11427,6 +11500,7 @@ function openCourses(){
   for(const S of MC.courses){const r=mc.courses[S.id],wait=mcWait(S.id);
     if(wait)card('mc-wait-'+S.id,S.icon,S.title,wait===1?MC.waitOne:cf(MC.waitMany,{n:wait}),'',{lock:true});
     else card('mc-open-'+S.id,S.icon,S.title,S.short,r.passed?MC.passed:r.mods.length+' / '+S.mods.length,{got:!!r.passed},()=>openMcCourse(S.id));}
+  card('mc-recap','📝',lang==='es'?'El arte del relevo':'The Art of the Handoff',lang==='es'?'Práctica libre · Mañana, tarde y noche':'Free practice · Morning, evening and overnight','→',{},()=>recapLesson(null,openCourses));
   const m=card('mc-master','👑',MC.masterT,mc.master.passed?MC.masterGot:MC.masterD,mc.master.passed?'→':n+' / 4',{got:!!mc.master.passed,next:!!mc.master.passed},mc.master.passed?openMcMaster:null);
   m.classList.add('mc-master');if(!mc.master.passed)m.disabled=true;
   const back=document.createElement('button');back.className='primary-button';back.textContent=titleVisible?t('Done'):t('Back to the manor');back.onclick=closeModal;$('mc-actions').append(back);
