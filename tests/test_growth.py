@@ -1,3 +1,4 @@
+import re
 """Browser checks for guest moments, growth bars, pins, nightly streak and wardrobe.
 
 Run: python tests/test_growth.py
@@ -94,6 +95,8 @@ class Growth(unittest.TestCase):
     def next_button(self):
         self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
         self.desk_break()
+        if self.page.locator('#modal-heading').inner_text() == 'What goes in the recap?':
+            self.page.get_by_role('button', name=re.compile('Front desk to verify|AM desk to verify|Events to confirm')).click()
 
     def desk_break(self):
         # FUN v2: calm quick shifts (from the second one on) have one 10-second desk game before guest 4.
@@ -111,6 +114,7 @@ class Growth(unittest.TestCase):
     def test_01_perfect_quick_shift_from_title_fills_bars_and_awards_pins(self):
         self.assertEqual(len(self.page.evaluate('window.growthTest.moments')), 64)
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(5):
             self.answer(best=True)
             self.next_button()
@@ -130,6 +134,7 @@ class Growth(unittest.TestCase):
 
     def test_02_missed_moment_returns_and_earns_second_chance(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         first = self.page.locator('#modal-heading').inner_text()
         self.answer(best=False)
         self.assertIn('come back soon', self.page.locator('.gm-result').inner_text())
@@ -139,7 +144,9 @@ class Growth(unittest.TestCase):
             titles.append(self.page.locator('#modal-heading').inner_text())
             self.answer(best=True)
         self.next_button()
-        self.page.locator('#shift-actions').get_by_role('button', name='Another quick shift').click()
+        self.page.locator('#shift-actions').get_by_role('button', name='Choose a shift').click()
+        self.page.locator('#rota-0').click()
+        self.page.get_by_role('button', name='Check the follow-up').click()
         self.assertNotIn(first, titles)
         self.assertEqual(self.page.locator('#modal-heading').inner_text(), first, 'The missed guest comes back first')
         self.assertIn('second chance', self.page.locator('.gm-again').inner_text())
@@ -180,6 +187,7 @@ class Growth(unittest.TestCase):
         self.page.evaluate("s => localStorage.setItem('mapachez_growth_v1', s)", json.dumps(seeded))
         self.page.reload()
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         self.answer(best=True)
         self.assertIn('Bronze', self.page.locator('.gm-gain').inner_text())
         self.page.keyboard.press('Escape')
@@ -200,6 +208,7 @@ class Growth(unittest.TestCase):
         width = self.page.evaluate('document.documentElement.scrollWidth')
         self.assertLessEqual(width, 390)
         self.page.locator('#growth-shift').click()
+        self.page.locator('#rota-0').click()
         self.answer(best=True)
         box = self.page.locator('#modal').bounding_box()
         self.assertLessEqual(box['x'] + box['width'], 390)
