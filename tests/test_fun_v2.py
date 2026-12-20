@@ -143,8 +143,9 @@ class Spanish(FunV2):
     def test_01_wake_up_desk_break_speaks_spanish(self):
         self.page.locator('#title-quick').click()
         for _ in range(3):
-            self.page.wait_for_selector('#modal-body .choice')
-            self.page.locator('#modal-body .choice').first.click()
+            self.page.wait_for_selector('#modal-body .choice, #modal-body .qs')
+            if not self.shape_step():
+                self.page.locator('#modal-body .choice').first.click()
             self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
         text = self.page.locator('#modal-body .f2-desk').inner_text()
         self.assertIn('Llamadas de despertador', text)

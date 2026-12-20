@@ -22,6 +22,12 @@ Object.defineProperty(window,'growthTest',{get:()=>({
  growth:structuredClone(growth),moments:GUEST_MOMENTS,state:state?structuredClone(state):null,
  tiers:TIERS,pins:PINS.map(p=>p.id),goGuest:()=>world.go('guest-moment'),available:guestMomentAvailable()
 })});
+window.qsTestStep=()=>{const r=qsRun;if(!r||r.done)return false;const B=s=>[...document.querySelectorAll('#modal-body '+s)];
+ if(r.kind==='sort'){B('.qs-bin')[r.items[r.step][1]]?.click();}
+ else if(r.kind==='order'){const want=qL(r.set.steps[r.step]);B('.qs-step').find(b=>b.textContent===want)?.click();}
+ else if(r.kind==='slip'){B('.qs-part')[r.set.slip]?.click();}
+ else if(r.kind==='route'){B('.qs-team')[r.items[r.step][1]]?.click();}
+ return true;};
 """
 TEST_HTML = HTML.replace('\n})();\n</script>', '\n' + INSPECTOR + '\n})();\n</script>')
 BEST_CLICK = """() => {
@@ -87,9 +93,23 @@ class Growth(unittest.TestCase):
         return self.page.evaluate('window.growthTest.growth')
 
     def answer(self, best=True):
-        self.page.wait_for_selector('#modal-body .choice')
+        self.page.wait_for_selector('#modal-body .choice, #modal-body .qs')
+        if self.shape_step():
+            return
         self.page.evaluate(BEST_CLICK if best else WORST_CLICK)
         self.page.wait_for_selector('#modal-body .gm-result')
+
+    def shape_step(self):
+        # QUESTION SHAPES v1: from the second quick shift on, guest 3 of a calm shift is a sort / order / slip / route question.
+        if not self.page.locator('#modal-body .qs').count():
+            return False
+        for _ in range(40):
+            if self.page.locator('#modal-body .qs-done').count():
+                break
+            self.page.evaluate('window.qsTestStep()')
+            self.page.wait_for_timeout(150)
+        self.page.wait_for_selector('#modal-body .qs-done .action-row .primary-button')
+        return True
 
     def next_button(self):
         self.page.locator('#modal-body .gm-result .action-row .primary-button').click()

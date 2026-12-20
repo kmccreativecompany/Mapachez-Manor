@@ -34,7 +34,7 @@ class Joy(base.Growth):
         self.page.locator('#title-quick').click()
         n = 0
         while n < 5:
-            self.page.wait_for_selector('#modal-body .choice')
+            self.page.wait_for_selector('#modal-body .choice, #modal-body .qs')
             if self.page.locator('.fun-rush-card').count():
                 self.page.locator('.fun-rush-card').first.click()
                 continue
