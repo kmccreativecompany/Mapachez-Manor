@@ -12156,7 +12156,7 @@ body.reduce-motion .ph-tile.rw-calling{animation:none}
 /* ==== end ROOM WAIT v1 ==== */
 /* ==== LUGGAGE v1: a locked luggage room, a practice clock with 4 PM check-in, impatient guests,
    "something went wrong" moments, and two make-believe luxury programs ====
-   - The luggage room sits by the front desk (west wall of the foyer on the map). The master key opens it in one tap. The door code is optional (only if the player knows it), and a wrong code never blocks: Delores opens it with her key.
+   - The luggage room sits by the front desk (west wall of the foyer on the map). Only the master key opens it, in one tap. There is no door code (the person asked to remove it: memorizing a code is not hotel training).
      Bags carry tags; the player matches tags to the room board, sends updates, helps the guest in,
      and delivers bags once they have their keys.
    - A practice clock starts at 1:00 PM. Standard check-in is 4 PM, because housekeeping needs the
@@ -12190,11 +12190,9 @@ const LG_TEXT={
   onWayFix:'🔧 Maintenance is fixing {r}, then Evelyn checks it again · about 15 minutes',
   doneFix:'📻 Evelyn: “The faucet is fixed, and Room {r} is inspected and ready.” ✨',
   room:'🔒 Luggage room · by the front entrance',
-  locked:'Locked. Only staff with the master key or the door code may go in, so every guest’s bags stay safe.',
-  key:'🗝️ Use the master key',code:'🔢 I know the door code',
-  codeHint:'Delores: “Only if you know it, and never say it out loud in the lobby. Not sure? The master key works just as well.”',
-  codeWrong:'Delores: “No worries, I have my master key. Here you go. Lock it behind you every time.”',
-  opened:{key:'Delores: “Master key in, door open. Lock it behind you every time.”',code:'Delores: “Code accepted. Lock it behind you every time.”'},
+  locked:'Locked. Only staff with the master key may go in, so every guest’s bags stay safe.',
+  key:'🗝️ Use the master key',
+  opened:{key:'Delores: “Master key in, door open. Lock it behind you every time.”'},
   lock:'🔒 Lock the door',lockedSay:'Delores: “Locked. Bags safe, heart calm.”',
   empty:'No bags in here yet. When a guest is waiting, offer to keep their luggage safe.',
   shelf:'Tagged bags',
@@ -12248,11 +12246,9 @@ const LG_TEXT={
   onWayFix:'🔧 Mantenimiento arregla la {r} y Evelyn la revisa otra vez · unos 15 minutos',
   doneFix:'📻 Evelyn: “El grifo está arreglado y la {r} está inspeccionada y lista.” ✨',
   room:'🔒 Cuarto de equipaje · junto a la entrada',
-  locked:'Cerrado con llave. Solo el personal con la llave maestra o el código puede entrar, para que las maletas de cada huésped estén seguras.',
-  key:'🗝️ Usar la llave maestra',code:'🔢 Sé el código',
-  codeHint:'Delores: “Solo si lo sabes, y nunca lo digas en voz alta en el vestíbulo. ¿No estás seguro? La llave maestra funciona igual de bien.”',
-  codeWrong:'Delores: “No pasa nada, tengo mi llave maestra. Aquí tienes. Ciérrala siempre al salir.”',
-  opened:{key:'Delores: “Llave maestra, puerta abierta. Ciérrala siempre al salir.”',code:'Delores: “Código correcto. Ciérrala siempre al salir.”'},
+  locked:'Cerrado con llave. Solo el personal con la llave maestra puede entrar, para que las maletas de cada huésped estén seguras.',
+  key:'🗝️ Usar la llave maestra',
+  opened:{key:'Delores: “Llave maestra, puerta abierta. Ciérrala siempre al salir.”'},
   lock:'🔒 Cerrar con llave',lockedSay:'Delores: “Cerrado. Maletas a salvo, corazón tranquilo.”',
   empty:'Aún no hay maletas. Cuando un huésped espere, ofrécele guardar su equipaje a salvo.',
   shelf:'Maletas con etiqueta',
@@ -12290,7 +12286,7 @@ RW.onWay.fix=LG.onWayFix;RW.done.fix=LG.doneFix;
 const LG_START=13*60;
 function lgT(m){m=Math.min(m,23*60+59);const h=Math.floor(m/60),mm=m%60;return (h%12||12)+':'+String(mm).padStart(2,'0')+' '+(h<12?'AM':'PM');}
 function lgDepart(n){const d=new Date();d.setDate(d.getDate()+n);try{return d.toLocaleDateString(profile.lang==='es'?'es':'en-US',{weekday:'short',month:'short',day:'numeric'});}catch(e){return d.toDateString();}}
-function lgState(){if(ph.clock==null)ph.clock=LG_START;if(!ph.bags)ph.bags=[];if(!ph.lug)ph.lug={open:false,code:''};return ph;}
+function lgState(){if(ph.clock==null)ph.clock=LG_START;if(!ph.bags)ph.bags=[];if(!ph.lug)ph.lug={open:false};return ph;}
 function lgWhere(gid){
   if(ph.waiting.some(g=>g.id===gid))return {wait:1};
   const r=Object.keys(ph.rooms).find(k=>ph.rooms[k].g&&ph.rooms[k].g.id===gid);return r?{r}:{gone:1};
@@ -12304,7 +12300,7 @@ function lgRefresh(){const o=$('ph-panel')&&phRender();return o;}
   const snap0=phSnap;
   phSnap=function(){lgState();snap0();const i=ph.undo.length-1,o=JSON.parse(ph.undo[i]);o.lg={bags:ph.bags,clock:ph.clock,snagUp:ph.snagUp||''};ph.undo[i]=JSON.stringify(o);};
   const fresh0=phFresh;
-  phFresh=function(){fresh0();ph.clock=LG_START;ph.bags=[];ph.lug={open:false,code:''};ph.snagged=0;ph.inspects=0;ph.snagUp='';};
+  phFresh=function(){fresh0();ph.clock=LG_START;ph.bags=[];ph.lug={open:false};ph.snagged=0;ph.inspects=0;ph.snagUp='';};
   const open0=openPracticeHotel;
   openPracticeHotel=function(opt={}){
     if(ph)lgState();
@@ -12410,18 +12406,11 @@ function lgRoom(){
   sec.innerHTML='<h3 class="pins-heading">'+esc(LG.room)+(live.length?' <span class="lg-count">🧳 '+live.length+'</span>':'')+'</h3>';
   if(!ph.lug.open){
     const door=document.createElement('div');door.className='lg-door';
-    door.innerHTML='<div class="lg-door-art" aria-hidden="true"><i></i><span>🔒</span></div><div class="lg-door-side"><p>'+esc(LG.locked)+'</p><div class="ph-acts"></div><div class="lg-pad" hidden></div></div>';
-    const acts=door.querySelector('.ph-acts'),pad=door.querySelector('.lg-pad');
+    door.innerHTML='<div class="lg-door-art" aria-hidden="true"><i></i><span>🔒</span></div><div class="lg-door-side"><p>'+esc(LG.locked)+'</p><div class="ph-acts"></div></div>';
+    const acts=door.querySelector('.ph-acts');
     const kb=document.createElement('button');kb.type='button';kb.className='primary-button lg-key';kb.textContent=LG.key;
     kb.onclick=()=>{ph.lug.open=true;ph.say=LG.opened.key;joySound('open',1);phRender();};
-    const cb=document.createElement('button');cb.type='button';cb.className='secondary-button lg-code';cb.textContent=LG.code;
-    cb.onclick=()=>{ph.lug.code='';ph.lug.pad=true;ph.say=LG.codeHint;phRender();};
-    acts.append(kb,cb);
-    if(ph.lug.pad){pad.hidden=false;
-      pad.innerHTML='<output class="lg-shown">'+(ph.lug.code.replace(/./g,'●')||'· · ·')+'</output><div class="lg-keys"></div>';
-      for(const d of ['1','2','3','4','5','6','7','8','9','0']){const b=document.createElement('button');b.type='button';b.className='lg-digit';b.textContent=d;b.dataset.d=d;
-        b.onclick=()=>{ph.lug.code+=d;if(ph.lug.code.length>=3){if(ph.lug.code==='416'){ph.lug.open=true;ph.lug.pad=false;ph.say=LG.opened.code;joySound('open',1);}else{ph.lug.code='';ph.lug.open=true;ph.lug.pad=false;ph.say=LG.codeWrong;joySound('open',1);}}else joySound('pop');phRender();};
-        pad.querySelector('.lg-keys').append(b);}}
+    acts.append(kb);
     sec.append(door);
   }else{
     const rule=document.createElement('p');rule.className='joy-hint lg-rule';rule.textContent='🏷️ '+LG.tagRule;sec.append(rule);
@@ -12445,7 +12434,7 @@ function lgRoom(){
     }
     sec.append(shelf);
     const lk=document.createElement('button');lk.type='button';lk.className='secondary-button lg-lock';lk.textContent=LG.lock;
-    lk.onclick=()=>{ph.lug.open=false;ph.lug.pad=false;ph.say=LG.lockedSay;joySound('boop');phRender();};
+    lk.onclick=()=>{ph.lug.open=false;ph.say=LG.lockedSay;joySound('boop');phRender();};
     sec.append(lk);
   }
   wait.after(sec);
@@ -12482,8 +12471,6 @@ function lgLesson(){
 .lg-door-art i{position:absolute;left:14px;right:14px;top:18px;height:40px;border-radius:26px 26px 4px 4px;border:2px solid #c9952f88}
 .lg-door-art span{position:absolute;right:8px;top:56px;font-size:20px}
 .lg-door-side{display:grid;gap:8px}.lg-door-side p{margin:0}.lg-door-side button{min-height:48px}
-.lg-pad{display:grid;gap:6px}.lg-shown{font:bold 22px 'Courier New',monospace;letter-spacing:6px;padding:4px 10px;border-radius:10px;background:#1f3b33;color:#bff3d6;text-align:center}
-.lg-keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.lg-digit{min-height:44px;border-radius:10px;border:1px solid #b89a6a;background:#fffaf0;font:bold 18px Arial,sans-serif;color:var(--ink);cursor:pointer}
 .lg-room.open .lg-shelf{display:grid;gap:8px;padding:10px;border-radius:16px;background:#efe3c8;border:2px solid #b89a6a;box-shadow:inset 0 -6px 0 #b89a6a}
 .lg-bag{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:14px;background:#fffdf7;border:1px solid #e0cf9e}
 .lg-bag .ph-acts{grid-column:1/-1}.lg-bag.due{border:2px solid #6cc25a;background:#effbe9}.lg-bag.gone{border-style:dashed}
@@ -12499,8 +12486,8 @@ function lgLesson(){
 /* ---------- The luggage room on the manor map: a locked door by the front desk, with the cart ---------- */
 const LUG_SPOT={x:148,y:716};
 const LUG_MAP={
- en:{name:'Luggage room',valet:'Valet',hello:'Delores: “This is our luggage room, right by the front entrance and the valet stand. It stays locked, and only staff with the master key or the code go in. Every bag is tagged with a name and a departure date, never a room number.”'},
- es:{name:'Cuarto de equipaje',valet:'Aparcacoches',hello:'Delores: “Este es nuestro cuarto de equipaje, junto a la entrada y al puesto del aparcacoches. Siempre está cerrado con llave, y solo entra el personal con la llave maestra o el código. Cada maleta lleva el nombre y la fecha de salida, nunca el número de habitación.”'}
+ en:{name:'Luggage room',valet:'Valet',hello:'Delores: “This is our luggage room, right by the front entrance and the valet stand. It stays locked, and only staff with the master key go in. Every bag is tagged with a name and a departure date, never a room number.”'},
+ es:{name:'Cuarto de equipaje',valet:'Aparcacoches',hello:'Delores: “Este es nuestro cuarto de equipaje, junto a la entrada y al puesto del aparcacoches. Siempre está cerrado con llave, y solo entra el personal con la llave maestra. Cada maleta lleva el nombre y la fecha de salida, nunca el número de habitación.”'}
 }[profile.lang]||null;
 const LM=LUG_MAP||{name:'Luggage room',valet:'Valet',hello:''};
 function drawLuggageRoom(c,time,calm){
@@ -12523,7 +12510,7 @@ function drawLuggageRoom(c,time,calm){
   /* Walls: top and the side facing the entrance, with a doorway. */
   c.fillStyle='#5b3b22';c.fillRect(L,T-4,R-L+4,5);c.fillRect(R,T-4,5,dy0-T+4);c.fillRect(R,dy1,5,B-dy1);
   c.fillStyle='#c9952f';c.fillRect(L,T-4,R-L+4,1.2);
-  /* The locked door with its keypad. */
+  /* The locked door with its master-key lock. */
   const g=c.createLinearGradient(R-2,0,R+7,0);g.addColorStop(0,'#6b4a2e');g.addColorStop(1,'#8a6240');
   c.fillStyle=g;c.fillRect(R-1,dy0,8,dy1-dy0);c.strokeStyle='#4b2f1c';c.lineWidth=1;c.strokeRect(R-1,dy0,8,dy1-dy0);
   c.fillStyle='#c9952f';c.fillRect(R+8,dy0+10,5,8);c.fillStyle='#1f3b33';for(let i=0;i<3;i++)c.fillRect(R+9,dy0+11+i*2.4,3,1.2);
