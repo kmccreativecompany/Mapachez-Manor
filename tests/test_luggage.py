@@ -1,4 +1,4 @@
-"""Browser checks for LUGGAGE v1: the locked luggage room (master key or code), name + departure
+"""Browser checks for LUGGAGE v1: the locked luggage room (master key only, no door code), name + departure
 tags (never a room number), bag delivery, the practice clock and 4 PM check-in, impatient guests,
 the snag update, and the two make-believe programs.
 
@@ -32,16 +32,15 @@ class Luggage(fbase.Friendly):
         self.pick_204()
         self.assertIn('past 4 PM', self.page.locator('.lg-note').inner_text())
 
-    def test_02_luggage_room_is_locked_code_opens_and_tags_never_show_room(self):
+    def test_02_luggage_room_opens_with_master_key_only_no_door_code(self):
         self.hotel()
         self.assertIn('Locked', self.page.locator('#lg-room').inner_text())
-        self.page.locator('.lg-code').click()
-        for d in '123':
-            self.page.locator(f'.lg-digit[data-d="{d}"]').click()
-        self.assertIn('Not quite', self.say())
-        for d in '416':
-            self.page.locator(f'.lg-digit[data-d="{d}"]').click()
+        # The person asked to remove the door code: no code button, no keypad.
+        self.assertEqual(self.page.locator('.lg-code, .lg-pad, .lg-digit').count(), 0)
+        self.assertNotIn('code', self.page.locator('#lg-room').inner_text().lower())
+        self.page.locator('.lg-key').click()
         self.assertIn('open', self.page.locator('#lg-room').get_attribute('class'))
+        self.assertIn('Master key', self.say())
         self.page.locator('.lg-lock').click()
         self.assertIn('Locked', self.page.locator('#lg-room').inner_text())
 
