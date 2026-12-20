@@ -3186,7 +3186,51 @@ function paintGrounds(g){
   for(let i=0;i<160;i++){const x=random(i+911)*W,y=random(i+1201)*H;if(!out(x,y))continue;ellipse(g,x,y,1.7,1.7,['#f4ead0','#e8cd8e','#c9b3d6','#f2c9c0'][i%4]);}
   const spots=[];for(let i=0;i<64;i++){const side=i%4,u=random(i+77);spots.push(side===0?[u*W,6+random(i+5)*30]:side===1?[u*W,772+random(i+5)*24]:side===2?[6+random(i+5)*22,u*H]:[1254+random(i+5)*22,u*H]);}
   spots.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>tree(g,x,y,18+random(i+300)*14,i%5===0?'#f3dfe4':i%7===0?'#e8cd8e':null));
+  paintHedges(g);
 }
+/* BLOOM v1: the manor in flower. Flowering hedges peek out from behind the frame, fairy lights swag along the roofline,
+   and little vines with tiny flowers frame each room's arch. All painted once into the cached map layer; the fairy-light
+   glow is baked into the cached shade canvas, so none of it costs anything per frame. Only a handful of motes drift live. */
+const BLOOM={petals:['#f3c6d3','#d9c7ef','#fbf3dc','#f6d98f','#f2b8a8'],leaf:['#2f6446','#3d7552','#4f8a5e'],bulbs:['#ffe3a0','#fff4d6','#ffd0d8','#ffe3a0','#e9f3c9']};
+function tinyFlower(g,x,y,r,col){g.fillStyle=col;for(let i=0;i<5;i++){const a=i*1.2566+x;g.beginPath();g.ellipse(x+Math.cos(a)*r*.62,y+Math.sin(a)*r*.62,r*.55,r*.4,a,0,Math.PI*2);g.fill();}ellipse(g,x,y,r*.32,r*.32,'#d9a640');}
+function hedgeRun(g,x0,y0,x1,y1,seed,skip){
+  const len=Math.hypot(x1-x0,y1-y0),n=Math.max(2,Math.round(len/15)),pts=[];
+  for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;if(skip&&skip(x,y))continue;pts.push([x,y,9+random(seed+i)*4]);}
+  for(const [x,y,r] of pts)ellipse(g,x+2,y+3,r+1,r*.85,'rgba(8,26,18,.35)');
+  for(const [x,y,r] of pts)ellipse(g,x,y,r,r*.86,BLOOM.leaf[0]);
+  for(const [x,y,r] of pts)ellipse(g,x-r*.2,y-r*.22,r*.7,r*.6,BLOOM.leaf[1]);
+  for(const [x,y,r] of pts)ellipse(g,x-r*.3,y-r*.4,r*.32,r*.24,'rgba(170,214,150,.35)');
+  pts.forEach(([x,y,r],i)=>{const k=3+Math.floor(random(seed+i+90)*3);for(let j=0;j<k;j++){const a=random(seed+i*7+j)*Math.PI*2,d=random(seed+i*11+j)*r*.75;
+    tinyFlower(g,x+Math.cos(a)*d,y+Math.sin(a)*d*.8,2.9+random(seed+j+i)*1.3,BLOOM.petals[(i+j+seed)%BLOOM.petals.length]);}});
+}
+/* Hedges sit just outside the walnut frame, so the frame covers their inner half and they seem to grow up behind it. */
+function paintHedges(g){
+  const gate=(x,y)=>y>700&&x>165&&x<315; /* leave the festival path open */
+  hedgeRun(g,22,40,1258,40,500);hedgeRun(g,22,772,1258,772,600,gate);
+  hedgeRun(g,26,52,26,764,700);hedgeRun(g,1254,52,1254,764,800);
+}
+function swag(x0,x1,y,sag,t){const x=x0+(x1-x0)*t;return [x,y+Math.sin(t*Math.PI)*sag];}
+function fairyBulbs(){const out=[];const anchors=[60];for(const x of rooms)anchors.push(x-80,x+80);anchors.push(1220);
+  const a=[...new Set(anchors)].sort((p,q)=>p-q);for(let i=0;i<a.length-1;i++){const span=a[i+1]-a[i];if(span<8)continue;const n=Math.max(2,Math.round(span/17));for(let j=0;j<n;j++)out.push(swag(a[i],a[i+1],63,Math.min(9,span/14),(j+.5)/n));}return out;}
+function paintFairyLights(g){
+  const a=[60];for(const x of rooms)a.push(x-80,x+80);a.push(1220);
+  g.strokeStyle='#3b2a1a';g.lineWidth=.9;g.beginPath();
+  for(let i=0;i<a.length-1;i++){if(a[i+1]-a[i]<8)continue;const sag=Math.min(9,(a[i+1]-a[i])/14);g.moveTo(a[i],63);g.quadraticCurveTo((a[i]+a[i+1])/2,63+sag*2,a[i+1],63);}g.stroke();
+  fairyBulbs().forEach(([x,y],i)=>{ellipse(g,x,y-1.6,1,1,'#6b5a3a');ellipse(g,x,y+.8,2.6,3,BLOOM.bulbs[i%BLOOM.bulbs.length]);ellipse(g,x-.6,y,.7,.8,'#ffffff');});
+}
+/* A slim vine arcs over each room's stained-glass arch and drips a few tiny flowers in that room's own colour. */
+function archVine(g,x,hue){
+  g.save();g.lineCap='round';g.strokeStyle='#4f7a52';g.lineWidth=1.6;
+  g.beginPath();g.moveTo(x-38,112);g.bezierCurveTo(x-40,84,x-20,74,x,76);g.bezierCurveTo(x+20,74,x+40,84,x+38,112);g.stroke();
+  g.lineWidth=1;g.beginPath();g.moveTo(x-38,112);g.quadraticCurveTo(x-44,120,x-40,128);g.moveTo(x+38,112);g.quadraticCurveTo(x+44,120,x+40,128);g.stroke();
+  for(let i=0;i<9;i++){const t=i/8,ang=Math.PI*(1-t),px=x+Math.cos(ang)*38,py=112-Math.sin(ang)*36;leaf(g,px,py,7,ang+(i%2?.9:-2.2),i%2?'#6f9f6a':'#5a8c5d');}
+  for(let i=0;i<7;i++){const t=(i+.5)/7,ang=Math.PI*(1-t),px=x+Math.cos(ang)*38,py=112-Math.sin(ang)*36;tinyFlower(g,px,py-1,i%3===1?3.6:2.9,i%2?hue:'#fbf3dc');}
+  for(const k of [-1,1])tinyFlower(g,x+k*40,128,2.8,hue);
+  g.restore();
+}
+/* A few gentle motes drift up through the manor (skipped with reduced motion). About a dozen dots a frame. */
+function bloomMotes(c,time){for(let i=0;i<12;i++){const sp=22+random(i+61)*18,y=780-((time/1000*sp+random(i+71)*760)%740),x=60+random(i+81)*1160+Math.sin(time/1700+i)*14,a=.28+.22*Math.sin(time/600+i*2);
+  c.fillStyle='rgba(255,236,170,'+a*.35+')';c.beginPath();c.arc(x,y,3.2,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,246,214,'+a+')';c.beginPath();c.arc(x,y,1.2,0,Math.PI*2);c.fill();}}
 function windowLight(g,x){
   g.save();g.beginPath();g.rect(x-70,80,140,243);g.clip();
   const q=g.createLinearGradient(0,128,0,320);q.addColorStop(0,'rgba(250,226,150,.24)');q.addColorStop(1,'rgba(250,226,150,0)');
@@ -3469,6 +3513,7 @@ class ManorWorld {
       paintWingPlan(g);
       rooms.forEach((x,i)=>room(g,x,201+i,GUESTS.find(g=>g.room===String(201+i))));
       for(const x of rooms)windowLight(g,x);
+      rooms.forEach((x,i)=>archVine(g,x,(ROOM_HUES[201+i]||['#f3c6d3'])[0]));paintFairyLights(g);
       if(COZY_FOYER){cozyFloor(g,{x:60,y:479,w:369,h:268},'THE GRAND FOYER');cozyRug(g,245,606,150,44);}else roomFloor(g,{x:60,y:479,w:369,h:268},'#e8d8b6','THE GRAND FOYER');
       roomFloor(g,{x:478,y:479,w:334,h:268},'#d5dbc2','SERVICE KITCHEN');
       rect(g,398,439,100,98,'#e4d5b5');rect(g,802,440,74,99,'#d7d9bd');
@@ -3508,6 +3553,7 @@ class ManorWorld {
     this.drawVisitor(time,calm);
     if(!calm)for(let i=0;i<9;i++){const x=20+random(i+40)*1240,y=i%2?29:778,alpha=.25+.25*Math.sin(time/900+i);ellipse(c,x,y,1.5,1.5,'rgba(248,226,141,'+alpha+')');}
     this.light(c,time,calm);
+    if(!calm)bloomMotes(c,time);
   }
   /* LOOK v2: evening light. A soft blue dusk with warm pools around every lamp, painted once at half size
      and laid over the map each frame (two image draws). Storms darken it a little more. */
@@ -3515,13 +3561,14 @@ class ManorWorld {
     if(!this.shade){
       const o=document.createElement('canvas');o.width=W/2;o.height=H/2;const g=o.getContext('2d');g.scale(.5,.5);
       const pool=(x,y,r,col)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,col);q.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);};
-      g.fillStyle='rgba(14,24,44,.24)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';
+      g.fillStyle='rgba(14,24,44,.17)';g.fillRect(0,0,W,H); /* BLOOM v1: a lighter dusk (was .24) so the candy colours pop */g.globalCompositeOperation='destination-out';
       for(const x of [85,445,836,1200])pool(x,441,170,'rgba(0,0,0,.95)');
       for(const x of rooms){pool(x+46,178,80,'rgba(0,0,0,.85)');pool(x,150,90,'rgba(0,0,0,.6)');pool(x+5,255,100,'rgba(0,0,0,.55)');}
       pool(193,513,130,'rgba(0,0,0,.95)');pool(245,615,200,'rgba(0,0,0,.75)');pool(645,610,200,'rgba(0,0,0,.75)');pool(1036,612,240,'rgba(0,0,0,.8)');pool(640,398,320,'rgba(0,0,0,.4)');
-      g.globalCompositeOperation='source-over';const v=g.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.98);v.addColorStop(0,'rgba(8,16,30,0)');v.addColorStop(1,'rgba(8,16,30,.26)');g.fillStyle=v;g.fillRect(0,0,W,H);
+      g.globalCompositeOperation='source-over';const v=g.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.98);v.addColorStop(0,'rgba(8,16,30,0)');v.addColorStop(1,'rgba(8,16,30,.2)');g.fillStyle=v;g.fillRect(0,0,W,H);
       for(const x of [85,445,836,1200])pool(x,441,95,'rgba(255,206,120,.2)');for(const x of rooms)pool(x+46,178,46,'rgba(255,208,128,.2)');
       pool(193,513,60,'rgba(255,208,128,.2)');pool(173,670,60,'rgba(170,220,230,.1)');
+      for(const [x,y] of fairyBulbs())pool(x,y+1,16,'rgba(255,214,140,.34)');pool(640,66,620,'rgba(255,220,150,.035)');
       this.shade=o;
     }
     c.globalAlpha=calm?.9:.86+.07*Math.sin(time/430)+.04*Math.sin(time/157);c.drawImage(this.shade,0,0,W,H);c.globalAlpha=1;
@@ -14898,6 +14945,262 @@ showMomentResult=function(i,k,mode,host){
 document.head.append(st);}
 /* ==== end FUN v2 ==== */
 
+/* ==== KMC-ADD TALK v1: talk-it-out bubbles. After you answer a guest moment, the guest answers back
+   in a speech bubble, and you can reply once more. Every wrong answer has its own reaction, so a miss
+   feels like a real conversation, not a red X. Laugh with people, never at them. ==== */
+const TK={
+  /* What the guest says to each answer that was not the best one. Lists follow the order of the
+     choices in GUEST_MOMENTS; 0 marks the best answer (its line is COMEDY.win). [English, Spanish]. */
+  react:{
+  'The phone rings at 8:12 PM':[['“Oh. You did not even check. I suppose I will sniff it first.”','“Ah. Ni siquiera revisó. Supongo que primero lo voy a oler.”'],0,['“Every preference? Again? I wrote them down in 1987 for a reason.”','“¿Todas? ¿Otra vez? Las dejé por escrito en 1987 por algo.”']],
+  'The profile is already telling you':[['“Explain it all again? I have told this story so often it has a sequel.”','“¿Explicarlo todo otra vez? Lo he contado tantas veces que ya tiene secuela.”'],0,['“A tray left outside with no word? It felt less like privacy and more like a spy movie.”','“¿Una bandeja en la puerta, sin una palabra? Más que privacidad, pareció película de espías.”']],
+  'Quiet outdoors after dark':[['“The beach at noon. Ah. I will bring a very large hat and a very small smile.”','“La playa a mediodía. Ah. Llevaré un sombrero muy grande y una sonrisa muy pequeña.”'],0,['“Why do I avoid the sun? Why do you ask? …Let us both pretend that did not happen.”','“¿Por qué evito el sol? ¿Por qué lo pregunta? …Hagamos como que no pasó.”']],
+  'Juniper hears the unsaid thing':[['“Forty activities. I asked for quiet and received a brochure.”','“Cuarenta actividades. Pedí calma y me dieron un folleto.”'],0,['“The busy lobby? The exact place I was hiding from. Bold.”','“¿El vestíbulo lleno? Justo el lugar del que me estaba escondiendo. Valiente.”']],
+  'Maya catches the handoff gap':[['Maya: “Leave them where they are? Three notes, three places, zero owners. My notebook is shaking.”','Maya: “¿Dejarlas donde están? Tres notas, tres lugares, cero responsables. Mi libreta está temblando.”'],0,['Maya: “You deleted one? Now someone gets the wake-up call they asked us not to make.”','Maya: “¿Borraste una? Ahora alguien va a recibir la llamada que nos pidió no hacer.”']],
+  'Harold waits before helping':[['Harold: “Five questions at once? The poor fellow nearly dropped his suitcase. And his name.”','Harold: “¿Cinco preguntas a la vez? El pobre casi suelta la maleta. Y su nombre.”'],0,['Harold: “Doing nothing is not patience, friend. It is just standing very still.”','Harold: “No hacer nada no es paciencia, amigo. Es solo quedarse muy quieto.”']],
+  'The comfort kit':[['“A sun-themed display, in the lobby, with my name on it. I have never felt so spotlighted.”','“Un sol gigante en el vestíbulo, con mi nombre. Nunca me había sentido tan iluminada.”'],0,['“No hat, no shade, no note. I spent the afternoon hiding behind a very kind fern.”','“Sin sombrero, sin sombra, sin nota. Pasé la tarde escondida detrás de un helecho muy amable.”']],
+  'The invisible name test':[['Mrs. Calder: “Lovely people. Not one of them knows who we are. Twenty-five years, and we are ‘you two.’”','Sra. Calder: “Gente encantadora. Nadie sabe quiénes somos. Veinticinco años, y somos ‘ustedes dos’.”'],0,['Mr. Calder: “Happy anniversary, happy anniversary, happy anniversary. We know. We were there.”','Sr. Calder: “Feliz aniversario, feliz aniversario, feliz aniversario. Ya lo sabemos. Estuvimos ahí.”']],
+  'The garlic question':[['“‘Probably fine.’ My two least favorite words, right after ‘garlic special.’”','“‘Seguramente no hay problema.’ Mis palabras menos favoritas, justo después de ‘especial de ajo’.”'],0,['“Transferred to the kitchen. I can hear the garlic bread sizzling while I hold.”','“Me pasaron a la cocina. Desde aquí oigo el pan de ajo chisporroteando.”']],
+  'The lighter dinner gap':[['Ms. Okafor: “Every category, with prices. I came for dinner and received an audiobook.”','Sra. Okafor: “Cada categoría, con precios. Vine a cenar y recibí un audiolibro.”'],0,['Ms. Okafor: “Another restaurant? I just sat down. My shoes are already off.”','Sra. Okafor: “¿Otro restaurante? Me acabo de sentar. Ya me quité los zapatos.”']],
+  "Marcel's soup lecture":[['“What a lovely story. I have forgotten the question. Was it about soup?”','“Qué historia tan bonita. Ya olvidé la pregunta. ¿Era sobre la sopa?”'],0,['Marcel, from the kitchen: “‘Very good’?! Sir Rise-a-Lot is in tears. Silent, yeasty tears.”','Marcel, desde la cocina: “¡¿‘Muy buena’?! Sir Levadura está llorando. Lágrimas calladas y esponjosas.”']],
+  'The entree is ready early':[['“It is 8:32. I am in my robe, on a call, with a face mask on. Hello.”','“Son las 8:32. Estoy en bata, en una llamada y con mascarilla. Hola.”'],0,['“Was someone pacing outside my door for thirteen minutes? It was very suspenseful.”','“¿Alguien estuvo caminando trece minutos frente a mi puerta? Fue muy emocionante.”']],
+  'Final cart inspection':[['“Hot food, a spotted glass and no lemon. I will just squint at the water.”','“Comida caliente, un vaso manchado y sin limón. Miraré el agua con los ojos entrecerrados.”'],0,['“Thank you for the lemon. It is resting on a wrinkled tablecloth beside a spotty glass.”','“Gracias por el limón. Descansa en un mantel arrugado junto a un vaso con manchas.”']],
+  'The rim check':[['“The fries went on a field trip to the burger plate, and the cheese went exploring too.”','“Las papas se fueron de excursión al plato de la hamburguesa, y el queso también salió a pasear.”'],0,['“There is a napkin-shaped smudge on my salad rim. I admire the effort.”','“Hay una mancha con forma de servilleta en el borde de mi ensalada. Admiro el esfuerzo.”']],
+  'The quiet facility miss':[0,['“My fork has a scratch that looks like a tiny map. Where does it lead?”','“Mi tenedor tiene un rayón que parece un mapita. ¿A dónde lleva?”'],['“You warned me about the burn mark. Now it is all I can look at.”','“Me avisó de la quemadura. Ahora es lo único que puedo mirar.”']],
+  'Evelyn sees the thing':[['Evelyn: “Of course. I will fix it. Alone. At 2 AM. Like always.”','Evelyn: “Claro. Yo lo arreglo. Sola. A las 2 AM. Como siempre.”'],0,['Evelyn: “Not my issue? Linen is always my issue. It follows me home.”','Evelyn: “¿No es mi tema? Los manteles siempre son mi tema. Me siguen hasta la casa.”']],
+  'At the door':[['Mr. Alvarez, into the phone: “Sorry, Mom. No, that was room service. Yes, very loud. The whole floor heard it.”','Sr. Alvarez, al teléfono: “Perdón, mamá. No, era el servicio a la habitación. Sí, muy fuerte. Lo oyó todo el piso.”'],0,['Mr. Alvarez, finally hanging up: “You waited the whole call? I feel terrible. The soup feels worse.”','Sr. Alvarez, colgando por fin: “¿Esperó toda la llamada? Me siento fatal. La sopa, peor.”']],
+  'Jasper remembers the dog':[['Jasper: “Biscuit’s treat is on its way! To… Biscuit’s room. Which is… hmm.”','Jasper: “¡El premio de Galleta ya va en camino! A la habitación de… Galleta. Que es la… mmm.”'],0,['Jasper, very quietly: “Okay. I will remember. I will also remember this for a while.”','Jasper, muy bajito: “Está bien. Lo recordaré. Y esto también lo voy a recordar un rato.”']],
+  'The last sentence matters':[['“‘Back in an hour.’ Short and mysterious. Like a spy, but with plates.”','“‘Vuelvo en una hora.’ Corto y misterioso. Como un espía, pero con platos.”'],0,['“Call when I am finished? I will forget. The plates and I will become roommates.”','“¿Que llame cuando termine? Se me va a olvidar. Los platos y yo vamos a ser compañeros de cuarto.”']],
+  'Sparkling water at the table':[['“A sealed bottle and no opener. I see. A puzzle with dinner.”','“Una botella cerrada y sin destapador. Ya veo. Un acertijo con la cena.”'],0,['“Oh! It is poured. I was going to ask for still water, but this is fine. Bubbly, but fine.”','“¡Ah! Ya está servida. Iba a pedir agua sin gas, pero está bien. Burbujeante, pero bien.”']],
+  'The beverage clock':[['“Sixteen minutes of silence, then a quick sorry? I had started guessing what my drinks looked like.”','“¿Dieciséis minutos de silencio y luego un perdón rápido? Ya estaba adivinando cómo eran mis bebidas.”'],0,['“The bill arrived with the drinks. I feel gently invited to leave.”','“La cuenta llegó con las bebidas. Siento que me invitan, con cariño, a irme.”']],
+  'The moonlight call':[['“Call back in the morning? By then I will be dreaming. Probably on a damp towel.”','“¿Llamar en la mañana? Para entonces ya estaré soñando. Seguramente sobre una toalla húmeda.”'],0,['“Everything right away? It has been forty minutes. The tea and I are both still waiting.”','“¿Todo de inmediato? Ya pasaron cuarenta minutos. El té y yo seguimos esperando.”']],
+  'Curved-line recovery':[['“It happens all the time? So there are lots of difficult people like me. How comforting.”','“¿Pasa todo el tiempo? O sea que hay muchas personas difíciles como yo. Qué consuelo.”'],0,['“The final change. I promise. I am now slightly afraid of tea.”','“El último cambio. Lo prometo. Ahora le tengo un poco de miedo al té.”']],
+  'The guest who apologizes for needing help':[0,['“Wait until later. Of course. I will just stand here beside a very loud piano, trying to disappear.”','“Esperar a más tarde. Claro. Me quedo aquí, junto a un piano muy ruidoso, intentando desaparecer.”'],['“The directory. In my room. Which I left so I could talk to someone.”','“El directorio. En mi habitación. De donde salí para poder hablar con alguien.”']],
+  'The flower that matters':[0,['“That is… a very large arrangement. It is kind. It is also a lot to carry tonight.”','“Es… un arreglo muy grande. Es amable. También es mucho para cargar esta noche.”'],['“The room is lovely. Quiet. For a moment I hoped someone had remembered.”','“La habitación está preciosa. Tranquila. Por un momento esperé que alguien lo hubiera recordado.”']],
+  'The impossible heartfelt request':[['“A poem is coming? Wonderful. …It has been nineteen minutes. Is the poet all right?”','“¿Viene un poema? Maravilloso. …Ya pasaron diecinueve minutos. ¿El poeta está bien?”'],0,['“That kind of thing? It was a poem, not a pony.”','“¿Ese tipo de cosas? Era un poema, no un poni.”']],
+  'No curiosity tax':[['“Silver is not my thing? Ha. Ha. I have heard that one about four hundred times.”','“¿La plata no es lo suyo? Ja. Ja. Esa la he oído unas cuatrocientas veces.”'],0,['“Medical or personal? Let us call it a family tradition. A very old family.”','“¿Médica o personal? Digamos que es una tradición familiar. De una familia muy antigua.”']],
+  'Library desk clarity':[['“Not a word all night, even if something comes up? Now even my coffee makes me nervous.”','“¿Ni una palabra en toda la noche, aunque pase algo? Ahora hasta el café me da nervios.”'],0,['“Sleep? I have a hearing in the morning. Sleep is a rumor.”','“¿Dormir? Tengo una audiencia en la mañana. Dormir es un rumor.”']],
+  'Stained-glass night focus':[['“When you can get it there? That is not a time. That is a mood.”','“¿Cuando se pueda? Eso no es una hora. Es un estado de ánimo.”'],0,['“A small team, delays happen… so when is my tea coming? You promised, but not a time.”','“Equipo pequeño, hay retrasos… ¿y mi té cuándo llega? Me lo prometió, pero sin hora.”']],
+  'Lily lounge warmth':[['“The same one, yes. Though a little less sweet would be nice. Like yesterday.”','“El mismo, sí. Aunque un poco menos dulce estaría bien. Como ayer.”'],0,['“You already know? Then you know I like it less sweet. …You did not know.”','“¿Ya lo sabe? Entonces sabe que lo quiero menos dulce. …No lo sabía.”']],
+  'Gold-line polish':[['“Prettier now, and everyone loves it. Lovely. But what is in it?”','“Más bonito, y a todos les encanta. Precioso. ¿Pero qué lleva?”'],0,['“Hard to describe? Then I will eat it and call it ‘that one.’”','“¿Difícil de describir? Entonces me lo como y le digo ‘ese’.”']],
+  'The strange cart sound':[['Maintenance: “It still rolls? So does a shopping cart in a river. Bring it to me.”','Mantenimiento: “¿Todavía rueda? Un carrito de súper en el río también. Tráemelo.”'],0,['Maintenance: “Fix it in the hallway, with the soup watching? The soup is judging us both.”','Mantenimiento: “¿Arreglarlo en el pasillo, con la sopa mirando? La sopa nos juzga a los dos.”']],
+  'The new hire shadows you':[['New hire: “Because inspection. Got it. …What is inspection?”','Persona nueva: “Porque hay inspección. Entendido. …¿Qué es la inspección?”'],0,['New hire: “I watched very hard. I learned that you walk fast.”','Persona nueva: “Observé con mucha atención. Aprendí que caminas rápido.”']],
+  'The scenic detour':[['Driver: “Cut off mid-waterfall. I had a whole bit about the conductor’s mustache.”','Chofer: “Me cortaste en plena cascada. Tenía todo un chiste sobre el bigote del conductor.”'],0,['Driver, twenty minutes later: “…and that is why the bridge is purple. Now, what was that about breakfast?”','Chofer, veinte minutos después: “…y por eso el puente es morado. Ahora, ¿qué era eso del desayuno?”']],
+  'The planner at the edge':[['Planner: “Our fault? Wonderful. I will tell the two hungry guests it is a learning moment.”','Organizadora: “¿Culpa nuestra? Maravilloso. Les diré a los dos invitados con hambre que es una lección.”'],0,['Planner: “Calm down? I am perfectly calm. This is my calm face. It is new.”','Organizadora: “¿Calmarme? Estoy perfectamente tranquila. Es mi cara tranquila. Es nueva.”']],
+  'Gideon after the miss':[['Gideon: “A name is not a fix. Let us try that again, with facts and a plan.”','Gideon: “Un nombre no es una solución. Intentémoslo otra vez, con hechos y un plan.”'],0,['Gideon: “It was reset eventually. So was my blood pressure. Eventually.”','Gideon: “Al final se arregló. Mi presión también. Al final.”']],
+  'The seventeen-minute breakfast':[['Ms. Chen: “It was late, and nobody said a word. I almost left without it.”','Sra. Chen: “Llegó tarde y nadie dijo nada. Casi me voy sin él.”'],0,['Ms. Chen: “My driver knew before I did? I found out my breakfast was late from the car.”','Sra. Chen: “¿Mi chofer lo supo antes que yo? Me enteré desde el auto de que mi desayuno venía tarde.”']],
+  'A missing condiment':[0,['Ms. Chen: “Setup forgot it. Thank you for the story. Is the jam coming?”','Sra. Chen: “A montaje se le olvidó. Gracias por la historia. ¿Y la mermelada?”'],['Ms. Chen: “Off the bill, later. Lovely. My toast would still like the jam now.”','Sra. Chen: “Que me la quiten de la cuenta, después. Qué bien. Mi pan tostado sigue queriendo la mermelada ahora.”']],
+  'Gwendolyn has a new obsession':[['Gwendolyn: “A quieter night. Of course. I shall hold my little spoon and wait.”','Gwendolyn: “Una noche más tranquila. Claro. Esperaré con mi cucharita en la mano.”'],0,['Gwendolyn: “The parade has… stalled? Only one spoon arrived. It looks tired.”','Gwendolyn: “¿El desfile se… detuvo? Solo llegó una cuchara. Se ve cansada.”']],
+  'The pickup that cannot drift':[['“My dishes and I spent the whole evening together. We have nothing left to talk about.”','“Mis platos y yo pasamos toda la noche juntos. Ya no tenemos de qué hablar.”'],0,['“Early? I was still holding the glass. We had a tiny tug-of-war. You won.”','“¿Tan temprano? Todavía tenía la copa en la mano. Tuvimos un pequeño forcejeo. Usted ganó.”']],
+  'Duchess hears the luggage cart':[['Lavinia: “Duchess heard the knock and is now barking about the knock. Thank you.”','Lavinia: “Duchess oyó el toquido y ahora ladra por el toquido. Gracias.”'],0,['Lavinia: “Duchess has been barking for twenty minutes. She is very committed.”','Lavinia: “Duchess lleva veinte minutos ladrando. Es muy dedicada.”']],
+  'Miso Vale is not secured yet':[['Dr. Vale: “Miso is now in the hallway, the stairwell and possibly the spa.”','Dra. Vale: “Miso ahora está en el pasillo, en las escaleras y posiblemente en el spa.”'],0,['Dr. Vale: “No service and no note? Miso and I thought you had forgotten us. Miso is still offended.”','Dra. Vale: “¿Sin servicio y sin nota? Miso y yo pensamos que se habían olvidado de nosotras. Miso sigue ofendida.”']],
+  'Admiral and the beautiful long walk':[['Basil: “What a view. Admiral will love it, if he ever reaches the window. We set out an hour ago.”','Basil: “Qué vista. A Admiral le va a encantar, si algún día llega a la ventana. Salimos hace una hora.”'],0,['Basil: “Can he manage? He can. Slowly. We will see you at checkout.”','Basil: “¿Que si puede? Puede. Despacio. Nos vemos a la salida.”']],
+  'Pickle does not need a greeting committee':[['Sunny: “Pickle has met a new friend. Pickle did not want a new friend.”','Sunny: “Pickle ya conoció a un nuevo amigo. Pickle no quería un nuevo amigo.”'],0,['Sunny: “Out of the lobby? She was on her leash and on her best behavior. Now we are both a little sad.”','Sunny: “¿Fuera del vestíbulo? Iba con correa y portándose de maravilla. Ahora las dos estamos un poco tristes.”']],
+  'Mochi needs special, not messy':[['Zinnia: “Mochi has frosting on her nose, and the squeaky toy is louder than the photographer.”','Zinnia: “Mochi tiene glaseado en la nariz, y el juguete chilla más fuerte que el fotógrafo.”'],0,['Zinnia: “Nothing for Mochi? She checked the room twice. She is pretending not to care.”','Zinnia: “¿Nada para Mochi? Revisó la habitación dos veces. Finge que no le importa.”']],
+  'Muffin raises a policy question':[['Cece, quietly: “The whole lobby now knows Muffin’s paperwork. Muffin is hiding in my scarf.”','Cece, en voz baja: “Ahora todo el vestíbulo conoce los papeles de Muffin. Muffin se escondió en mi bufanda.”'],0,['Cece: “Ignore it? I heard the question anyway. A gentle answer would have been nicer.”','Cece: “¿Ignorarlo? Igual escuché la pregunta. Una respuesta amable habría sido mejor.”']],
+  "Muffin's water tastes tired":[['Cece: “Muffin listened politely to the whole speech about tap water. She is now facing the wall.”','Cece: “Muffin escuchó con educación todo el discurso sobre el agua de la llave. Ahora mira a la pared.”'],0,['Cece: “Plastic. Muffin sniffed it and gave me a look I will remember forever.”','Cece: “Plástico. Muffin la olió y me lanzó una mirada que no olvidaré nunca.”']],
+  'A room move touches more than one profile':[['Pippa: “The new room has no play corner. My bear is writing a complaint.”','Pippa: “La nueva habitación no tiene rincón de juegos. Mi oso está escribiendo una queja.”'],0,['Pippa: “I picked the one with the swan towels! …Where do I sleep now?”','Pippa: “¡Elegí la de las toallas de cisne! …¿Y ahora dónde duermo?”']],
+  'The barking complaint':[0,['Guest with the dog: “A fee? Oh no. I did not even know she was barking. I am so sorry, and a little frightened.”','Huésped del perro: “¿Un cargo? Ay, no. Ni sabía que estaba ladrando. Lo siento mucho, y me asusté un poco.”'],['Neighbor: “Check back in an hour? I have been counting barks. I am at four hundred.”','Vecino: “¿Volver en una hora? He estado contando ladridos. Voy en cuatrocientos.”']],
+  'Animal guest care does not erase allergies':[['“I think the room next door has a cat. I have sneezed eleven times. Twelve.”','“Creo que en la habitación de al lado hay un gato. Llevo once estornudos. Doce.”'],0,['“Be flexible? I am being flexible. My nose is not.”','“¿Ser flexible? Lo soy. Mi nariz no.”']],
+  'Berries before tea':[['“Yes, right away! …Where do I wash these? And is there tea? There is no tea, is there?”','“¡Sí, enseguida! …¿Dónde las lavo? ¿Y hay té? No hay té, ¿verdad?”'],0,['“Outside I go! With berries, mud and no idea when tea is.”','“¡Allá voy! Con moras, lodo y sin idea de a qué hora es el té.”']],
+  'The first feed cup':[['Parent: “He fed the birds his cracker. The birds look very confused. So does the guide.”','Familia: “Le dio su galleta a los pájaros. Los pájaros están muy confundidos. El guía también.”'],0,['Parent: “Another day? We leave tomorrow. He is waving goodbye to the birds through the glass.”','Familia: “¿Otro día? Nos vamos mañana. Se está despidiendo de los pájaros a través del vidrio.”']],
+  'A cake for room who?':[['Mrs. Calder: “Bramble knocked on my door with a cake. Lovely cake. How did he know my room?”','Sra. Calder: “Bramble tocó a mi puerta con un pastel. Un pastel precioso. ¿Cómo supo mi habitación?”'],0,['Mrs. Calder: “He knew my first name and my room. The cake was lovely. The surprise was a little too surprising.”','Sra. Calder: “Sabía mi nombre y mi habitación. El pastel, precioso. La sorpresa, demasiado sorprendente.”']],
+  'Do Not Disturb, but a parcel':[['Ms. Eze, half asleep: “The phone. During my one nap this year. It is ringing in my dream too.”','Sra. Eze, medio dormida: “El teléfono. En mi única siesta del año. Suena hasta en mi sueño.”'],['Ms. Eze: “A firm knock, then a parcel under my door. The sign was up for a reason.”','Sra. Eze: “Un toquido fuerte y un paquete por debajo de la puerta. El letrero estaba por algo.”'],0],
+  'Seven digits short of a key':[0,['Mr. Tanaka, upstairs: “My key works. My phone number does not. Nobody can reach me. I am a mystery now.”','Sr. Tanaka, arriba: “Mi llave funciona. Mi número no. Nadie puede llamarme. Ahora soy un misterio.”'],['Mrs. Tanaka: “No phone number? When his luggage gets lost, how will you tell him? It always gets lost.”','Sra. Tanaka: “¿Sin teléfono? Cuando se pierda su maleta, ¿cómo le van a avisar? Siempre se pierde.”']],
+  'Tea for two (one is see-through)':[0,['Mrs. Tanaka: “One cup for two. How romantic. And how very, very small.”','Sra. Tanaka: “Una taza para dos. Qué romántico. Y qué pequeñita.”'],['Mrs. Tanaka: “I can hear you, dear. I am see-through, not far away.”','Sra. Tanaka: “Le oigo, cariño. Soy transparente, no estoy lejos.”']],
+  "Gwendolyn would like three o'clock":[['Arriving family: “We have had six lemonades. The children have become lemonade.”','Familia que llega: “Llevamos seis limonadas. Los niños ya son limonada.”'],['Gwendolyn: “Eleven, no exceptions. My spoons and I shall wait on the curb, like very elegant luggage.”','Gwendolyn: “Las once, sin excepciones. Mis cucharas y yo esperaremos en la acera, como equipaje muy elegante.”'],0],
+  'The 5:15 fishing call':[['Harold, at 6:40: “The sticky note fell behind the desk. The fish slept in too.”','Harold, a las 6:40: “La notita se cayó detrás del escritorio. Los peces también se quedaron dormidos.”'],0,['Harold: “A knock? I sleep like a sack of potatoes. Potatoes do not answer doors.”','Harold: “¿Tocar la puerta? Duermo como un costal de papas. Las papas no abren puertas.”']],
+  'The mystery minibar cashews':[0,['Mr. Alvarez: “Eaten by someone else? In my room? Now I have a cashew mystery and a car waiting.”','Sr. Alvarez: “¿Se los comió otra persona? ¿En mi habitación? Ahora tengo un misterio de nueces y un auto esperando.”'],['Mr. Alvarez: “List everything? I had one water. My car is outside, practicing its patience.”','Sr. Alvarez: “¿Hacer una lista? Tomé un agua. Mi auto está afuera, practicando la paciencia.”']],
+  'Locked out in slippers':[['Juniper: “That was easy. Almost too easy. Anyone in a manor robe could do that, you know.”','Juniper: “Qué fácil. Casi demasiado. Cualquiera con una bata de la casa podría hacerlo, ¿sabe?”'],0,['Juniper: “Wait in the lobby. In my robe. Next to the piano. I am the evening’s entertainment.”','Juniper: “Esperar en el vestíbulo. En bata. Junto al piano. Soy el espectáculo de la noche.”']],
+  'The bathtub surprise':[['Mr. Menon: “A bathtub and a narrow door. I did mention it. In the booking. In bold.”','Sr. Menon: “Una tina y una puerta angosta. Sí lo mencioné. En la reserva. En negritas.”'],['Mr. Menon: “My condition? It is called ‘needs a roll-in shower.’ It was in my note.”','Sr. Menon: “¿Mi condición? Se llama ‘necesita una regadera sin escalón’. Estaba en mi nota.”'],0],
+  'The midnight cello rehearsal':[0,['Room 201: “Earplugs. Now I can hear my own heartbeat and a very sad, very quiet cello.”','Habitación 201: “Tapones. Ahora oigo mi corazón y un violonchelo muy triste y muy bajito.”'],['Room 202: “Stop? Of course. I was nearly at the happy part, but of course.”','Habitación 202: “¿Parar? Claro. Ya casi llegaba a la parte feliz, pero claro.”']],
+  'Bramble wants the kitchen shot':[['Marcel: “There is a ring light in my kitchen. Six plates are now very well lit and very late.”','Marcel: “Hay un aro de luz en mi cocina. Seis platos están muy bien iluminados y muy atrasados.”'],0,['Bramble: “No photos ever? Not even of the fern? The fern wanted to be famous.”','Bramble: “¿Nada de fotos, nunca? ¿Ni del helecho? El helecho quería ser famoso.”']],
+  'Lighthouse in a storm':[['Mr. Calder, back early and soaked: “We saw the lighthouse. Then we saw a great deal of rain.”','Sr. Calder, de vuelta y empapado: “Vimos el faro. Luego vimos muchísima lluvia.”'],['Mrs. Calder, dripping: “We did not beat the rain. The rain was very fast.”','Sra. Calder, empapada: “No le ganamos a la lluvia. La lluvia fue muy rápida.”'],0]
+  },
+  /* Spanish for the guest's line after a best answer (the English lines live in COMEDY.win). */
+  winEs:{
+  'The phone rings at 8:12 PM':'“Se acordó: tibio, no caliente, y nada de ajo cerca. Quizá no me hospede en ningún otro lugar. Posiblemente por siglos.”',
+  'The profile is already telling you':'“Sin ajo, sin plata y sin una sola pregunta. Ustedes son una maravilla.”',
+  'Quiet outdoors after dark':'“Murciélagos, estrellas y nada de gente. Acaba de describir mi noche perfecta, y casi todas mis reuniones familiares.”',
+  'Juniper hears the unsaid thing':'“El porche, una tetera y absolutamente nada de karaoke. Perfecto.”',
+  'Maya catches the handoff gap':'Maya: “Un relevo, un horario, un responsable. Quizá lo pinte por colores de pura alegría.”',
+  'Harold waits before helping':'Harold: “¿Ves? Como observar pájaros. Paciencia, y nadie sale espantado hacia la fuente.”',
+  'The comfort kit':'“Un sombrero, gafas oscuras y protector solar en serio. Quien preparó esto me conoce mejor que mi espejo.”',
+  'The invisible name test':'Sra. Calder: “Veinticinco años, y el hotel se acordó más rápido que él.” Sr. Calder: “Es justo.”',
+  'The garlic question':'“Tabla aparte, copa aparte, ni un susurro de ajo. Gracias por revisar. El último hotel me dijo que ‘seguramente no había problema’.”',
+  'The lighter dinner gap':'Sra. Okafor: “Ligero, delicioso y una bebida elegante. Mi entrenador va a estar feliz, y un poco sospechoso.”',
+  "Marcel's soup lecture":'Marcel, desde la cocina: “¡¿Una frase?! …Era una frase muy buena. Sir Levadura la aprueba.”',
+  'The entree is ready early':'“¿Llamó para preguntar? No sabía que la comida pedía permiso. Diez minutos más sería perfecto.”',
+  'Final cart inspection':'“El limón, el mantel, el vaso reluciente. Este carrito está mejor vestido que yo.”',
+  'The rim check':'“Esta hamburguesa parece posando para una revista. Casi me da pena comérmela. Casi.”',
+  'The quiet facility miss':'“Ni una migaja, ni un rayón. Intenté encontrar algo mal, como pasatiempo, y fracasé.”',
+  'Evelyn sees the thing':'Evelyn: “Gracias. Iba a arreglarlo sola a las 2 AM, lo cual, dicho en voz alta, es un plan terrible.”',
+  'At the door':'Sr. Alvarez, tapando el teléfono: “Ahí está perfecto, gracias.” Al teléfono: “No, tú no, mamá. Tú también eres perfecta.”',
+  'Jasper remembers the dog':'Jasper: “Nombre, habitación, maletas, y el perro todavía me quiere. Hoy es un gran día.”',
+  'The last sentence matters':'“Fue la despedida más elegante que he tenido desde mi boda. La comida también estuvo buena.”',
+  'Sparkling water at the table':'“Servida, en una copa de verdad. Me siento en una película donde nadie derrama nada.”',
+  'The beverage clock':'“¿El vino ahora y el cóctel después? Inventó el tráiler de la cena. Me encanta.”',
+  'The moonlight call':'“¿Primero las toallas, el té en veinte minutos y una hora de verdad? Es la 1 AM y tengo todo en orden. Increíble.”',
+  'Curved-line recovery':'“¿Miel aparte, y no estoy siendo difícil? Quizá cambie mi pedido otra vez solo para oírle decir eso.”',
+  'The guest who apologizes for needing help':'“¿La chimenea de la biblioteca? Ay, es perfecta. Ahora vivo ahí. Por favor, reenvíen mi correo.”',
+  'The impossible heartfelt request':'“¿Una tarjeta de todo el equipo? Mi esposo va a creer que yo lo planeé. Lo voy a dejar creerlo.”',
+  'No curiosity tax':'“Mi bebida, un gracias y ninguna pregunta. No se imagina lo raro que es eso a mi… edad.”',
+  'Library desk clarity':'“Nadie toca hasta la 1:30. Me entiende. Por favor, dígale al café que ahora es mi mejor amigo.”',
+  'Stained-glass night focus':'“Gracias por llamar antes de que me preocupara. Estaba por organizar una búsqueda para encontrar mi té.”',
+  'Lily lounge warmth':'“¿Se acordó de ‘menos dulce’? Yo ni me acuerdo de lo que almorcé.”',
+  'Gold-line polish':'“Cítricos, crema y una teja de almendra. Lo voy a describir exactamente así en las fiestas y me llevaré todo el crédito.”',
+  'The strange cart sound':'Mantenimiento: “Rueda trasera izquierda, marcada, notas claras. Quizá sonría. No se lo digas a nadie.”',
+  'The new hire shadows you':'Persona nueva: “¿Los bordes ahora son mi trabajo? Los voy a revisar con todas mis fuerzas.”',
+  'The scenic detour':'Chofer: “Está bien, un consejo: siéntense a la izquierda para ver la cascada. Mis otras cuarenta historias pueden esperar.”',
+  'The planner at the edge':'Organizadora: “Dos cubiertos veganos, un pasillo despejado y un mensajero. Voy a llorar, pero de felicidad, y solo después del desayuno.”',
+  'Gideon after the miss':'Gideon: “Hechos, una solución y nadie echado a los leones. Pongan eso en un póster. Uno de buen gusto.”',
+  'The seventeen-minute breakfast':'Sra. Chen: “Gracias por avisarme ahora. Puedo con ‘tarde’. No puedo con ‘sorpresa’.”',
+  'A missing condiment':'Sra. Chen: “¿Mermelada en dos minutos? Nunca había estado tan feliz por una mermelada.”',
+  'Gwendolyn has a new obsession':'Gwendolyn: “¡Tres cucharas pulidas y una nota! Les pondré nombre. Esta se llama Reginald.”',
+  'The pickup that cannot drift':'“Justo a tiempo. De hecho, le puse un recordatorio. Usted le ganó.”',
+  'Duchess hears the luggage cart':'Lavinia: “Duchess dejó de ladrar y ahora juzga el pasillo en silencio. Es su mayor cumplido.”',
+  'Miso Vale is not secured yet':'Dra. Vale: “Gracias por llamar. Miso está en el baño, fingiendo que siempre ha vivido ahí.”',
+  'Admiral and the beautiful long walk':'Basil: “¿Cerca del elevador, con una cama suave? Admiral acaba de soltar el suspiro más feliz de su vida.”',
+  'Pickle does not need a greeting committee':'Sunny: “Gracias. Pickle adora a la gente. A los otros perros los trata como malas reseñas.”',
+  'Mochi needs special, not messy':'Zinnia: “Plato limpio, tapete nuevo, nada de glaseado en la cara. Mochi está lista para su primer plano.”',
+  'Muffin raises a policy question':'Cece: “Muffin agradece su discreción. Es una gata muy reservada. Algunos días finge dormir durante horas.”',
+  "Muffin's water tastes tired":'Cece: “¡Una botella de vidrio! Muffin está ronroneando. Bueno. Haciendo un ruido. Está muy feliz.”',
+  'A room move touches more than one profile':'Pippa: “¿Nos quedamos con la habitación del rincón de juegos? Qué bueno. Ya le dije a mi oso que era nuestra.”',
+  'The barking complaint':'Vecino: “Silencio en cinco minutos. ¿También aceptan pedidos sobre los ronquidos de mi esposo?”',
+  'Animal guest care does not erase allergies':'“Una habitación lejos del pelo, y nadie lo hizo incómodo. No he estornudado ni una vez. Casi me aburro.”',
+  'Berries before tea':'“¿Moras a las cuatro, té a las cuatro y media y zapatos secos? Planeó mi tarde mejor de lo que yo planeo mi semana.”',
+  'The first feed cup':'Familia: “Comida aprobada, manos limpias, y el pájaro lo eligió A ÉL. Va a hablar de esto hasta los cuarenta.”',
+  'A cake for room who?':'Sra. Calder, en recepción: “¿Un pastel de limón de Bramble? Y guardaron en secreto mi habitación. Esta mansión es mejor que mi club de lectura.”',
+  'Do Not Disturb, but a parcel':'Sra. Eze: “Un mensaje, no un toquido. Me dejaron flotar en paz. Bajo por él en un momento. Quizá atravesando el techo.”',
+  'Tea for two (one is see-through)':'Sra. Tanaka: “¡Mi propia taza! Cuarenta años de casada y este es el primer hotel que me sirve a mí.” Sr. Tanaka: “Se va a quedar con la taza.”',
+  "Gwendolyn would like three o'clock":'Gwendolyn: “¿Mediodía, una mesa soleada y mis cucharas bien guardadas? Son prácticamente unas vacaciones de mis vacaciones.”',
+  'The 5:15 fishing call':'Harold, a las 5:16: “¡Dos llamadas! Los peces no tienen ninguna oportunidad. Te traigo uno. Uno chico. Quizá una foto de uno.”',
+  'The mystery minibar cashews':'Sr. Alvarez: “¿Quitado, así nada más? Les voy a contar en el trabajo que aquí confían en la gente. No me lo van a creer.”',
+  'Locked out in slippers':'Juniper: “Llave nueva, la vieja cancelada y ni un sermón sobre el hielo. Voy a enmarcar esta bata.”',
+  'The bathtub surprise':'Sr. Menon: “¿Me cambiaron antes de llegar? Venía listo para explicar. Ahora no me queda más que disfrutar.”',
+  'The midnight cello rehearsal':'Habitación 201: “¡El salón de música! Ahora pueden tocar, yo puedo dormir, y mañana compro un boleto para el concierto.”',
+  'Bramble wants the kitchen shot':'Bramble: “¿Luz de ventana, postre y un recorrido de verdad por la cocina después del servicio? Mis seguidores se van a desmayar. Con educación.”',
+  'Lighthouse in a storm':'Sra. Calder: “¿El telescopio esta noche y el faro al atardecer mañana?” Sr. Calder: “Dos citas. Me van a dar crédito por las dos.”',
+  'Seven digits short of a key':'Sr. Tanaka: “Claro, aquí está.” Sra. Tanaka: “Se le olvida en cada viaje. Yo solo observo.”'
+  },
+  /* A best-answer line for moments that have none in COMEDY.win. Tender moments stay tender: no joke here. */
+  winOwn:{'The flower that matters':['“Violets. Oh. Thank you. I did not expect that tonight.”','“Violetas. Ay. Gracias. No lo esperaba esta noche.”']},
+  /* Moments where you are talking with a teammate, not a guest: your reply sounds like a coworker. */
+  team:['Maya catches the handoff gap','Harold waits before helping','Evelyn sees the thing','Jasper remembers the dog','The strange cart sound','The new hire shadows you','The scenic detour','The planner at the edge','Gideon after the miss'],
+  /* Fallbacks for hotel-pack moments and anything without its own line. */
+  any:{
+    best:[['“That is exactly what I needed. Thank you.”','“Es justo lo que necesitaba. Gracias.”'],['“Oh, that is perfect. You have made my evening.”','“Ay, es perfecto. Me alegró la noche.”']],
+    ok:[['“That helps. Mostly. I think.”','“Eso ayuda. Casi. Creo.”'],['“Hmm. Close. Very nearly lovely.”','“Mmm. Casi. Casi precioso.”']],
+    miss:[['“Oh. Well. That is… one way to do it.”','“Ah. Bueno. Es… una forma de hacerlo.”'],['“I see. I will just stand here and think about that.”','“Ya veo. Me quedo aquí pensando en eso.”']],
+    silly:[['“…I am going to pretend I did not see that.”','“…Voy a fingir que no vi eso.”'],['“Is this a hotel or a variety show? Either way, I am staying.”','“¿Esto es un hotel o un show de variedades? Igual, me quedo.”'],['“I have so many questions. None of them are about my room.”','“Tengo muchas preguntas. Ninguna es sobre mi habitación.”']]
+  },
+  /* Your one more reply. Staff-to-guest lines follow docs/service-language.md: full, gracious sentences. */
+  you:{
+    guest:[['It is my pleasure. Please let me know if there is anything else I may do for you.','Es un placer. Por favor, avíseme si hay algo más que pueda hacer por usted.'],['You are very welcome. I hope you have a wonderful evening.','Con mucho gusto. Le deseo una noche maravillosa.'],['Thank you for staying with us. We are always happy to help.','Gracias por hospedarse con nosotros. Siempre es un gusto ayudarle.']],
+    team:[['Thank you. We make a good team.','Gracias. Hacemos buen equipo.'],['Anytime. I learned something from this one too.','Cuando quieras. Yo también aprendí algo con esta.']]
+  },
+  /* How they sign off after your reply. */
+  bye:{
+    guest:[['💛 “You are my favorite part of this manor. Please do not tell the fern.”','💛 “Usted es lo mejor de esta mansión. Por favor, no le diga al helecho.”'],['😊 “I am telling everyone about this place. Mostly my cat.”','😊 “Le voy a contar a todos de este lugar. Sobre todo a mi gato.”'],['🌙 “Goodnight, and thank you. Truly.”','🌙 “Buenas noches, y gracias. De verdad.”'],['✨ “I came for a room and got a little story. Thank you.”','✨ “Vine por una habitación y me llevo una pequeña historia. Gracias.”']],
+    team:[['😊 “Same team, every shift.”','😊 “Mismo equipo, cada turno.”'],['🤝 “Partners at the desk. Now, where did I put my pen?”','🤝 “Compañeros en el mostrador. Ahora, ¿dónde dejé mi pluma?”']]
+  },
+  ui:{reply:['💬 Reply','💬 Responder'],again:['↺ Try it the Silver Key way','↺ Probar a la manera Silver Key'],typing:['typing','escribiendo'],you:['YOU','TÚ'],retry:['YOU, TRYING AGAIN','TÚ, OTRA VEZ']}
+};
+const tkEs=()=>profile.lang==='es';
+const tkSay=p=>Array.isArray(p)?(tkEs()&&p[1]?p[1]:p[0]):'';
+const tkPick=(list,n)=>list[Math.abs(n|0)%list.length];
+/* The English title of a moment, even when the game is in Spanish. */
+function tkTitle(m){if(!m)return '';if(TK.react[m.title]||COMEDY.win[m.title])return m.title;
+  const es=(typeof MOMENTS_ES!=='undefined'?MOMENTS_ES:[]).find(x=>x.title===m.title);return es?es.en:m.title;}
+function tkWin(en){const w=COMEDY.win[en];if(w)return tkEs()?(TK.winEs[en]||w):w;if(TK.winOwn[en])return tkSay(TK.winOwn[en]);return tkSay(tkPick(TK.any.best,growth.answers));}
+function tkGuestLine(m,k,kind,silly){
+  const en=tkTitle(m),n=growth.answers;
+  if(silly)return tkSay(tkPick(TK.any.silly,n));
+  if(kind==='best')return tkWin(en);
+  const r=TK.react[en]?.[k];if(r)return tkSay(r);
+  return tkSay(tkPick(TK.any[kind]||TK.any.miss,n));
+}
+/* Is someone other than the moment's guest talking ("Mrs. Calder: …" in Bramble's moment)? Then no borrowed face. */
+const TK_TITLES=/^(mr|mrs|ms|dr|sr|sra|dra)\.?$/i;
+function tkOther(m,text){const pre=String(text).split('“')[0].replace(/[:,].*$/,'').trim();if(!pre)return false;if(/\d/.test(pre))return !String(m?.guest||'').includes(pre);
+  const w=pre.split(/\s+/),name=(TK_TITLES.test(w[0])?w[1]:w[0])||'';return !!name&&!String(m?.guest||'').includes(name);}
+function tkFace(src,text){
+  const wrap=document.createElement('span');wrap.className='tk-face';wrap.setAttribute('aria-hidden','true');
+  const head=body.querySelector('.scene-head .gm-avatar'),from=head?.querySelector('canvas');
+  if(tkOther(src,text)){wrap.textContent='💬';wrap.classList.add('other');return wrap;}
+  if(head?.classList.contains('has-face')&&from&&from.width){const c=document.createElement('canvas');c.width=from.width;c.height=from.height;try{c.getContext('2d').drawImage(from,0,0);}catch{}wrap.append(c);wrap.classList.add('has-face');}
+  else wrap.textContent=src?.avatar||'🙂';
+  return wrap;
+}
+/* A guest bubble: three dots first, then the words (instantly when motion is reduced). */
+function tkGuest(talk,m,text,after){
+  const row=document.createElement('div');row.className='tk-row them';
+  const bub=document.createElement('p');bub.className='tk-bubble them';
+  row.append(tkFace(m,text),bub);talk.append(row);
+  const show=()=>{bub.classList.remove('typing');bub.removeAttribute('aria-label');bub.textContent=text;narrativeText=body.innerText;after?.();};
+  if(joyCalm())return show(),bub;
+  bub.classList.add('typing');bub.setAttribute('aria-label',tkSay(TK.ui.typing));bub.innerHTML='<i></i><i></i><i></i>';
+  setTimeout(()=>{if(bub.isConnected)show();},Math.min(1100,450+text.length*6));
+  return bub;
+}
+function tkYou(talk,text,label,cls){
+  const p=document.createElement('p');p.className='f2-said tk-bubble you '+cls;
+  p.innerHTML='<small>'+esc(label)+'</small>'+esc(text);talk.append(p);return p;
+}
+const tkShowMomentResult=showMomentResult;
+showMomentResult=function(i,k,mode,host){
+  const r=tkShowMomentResult.apply(this,arguments);
+  const box=body.querySelector('.gm-result'),m=GUEST_MOMENTS[i];if(!box||!m||box.querySelector('.tk-talk'))return r;
+  const kind=box.classList.contains('best')?'best':box.classList.contains('ok')?'ok':'miss';
+  const silly=!!box.querySelector('.gm-silly-note'),en=tkTitle(m),team=TK.team.includes(en);
+  /* Reorganize, never remove: "You said" and the guest's quip move into one little conversation. */
+  const said=box.querySelector('.f2-said'),quip=box.querySelector('.gm-quip');
+  const talk=document.createElement('div');talk.className='tk-talk';talk.setAttribute('aria-live','polite');
+  const anchor=said||box.querySelector('.gm-silly-note')||box.querySelector('.gm-verdict');
+  if(anchor)anchor.after(talk);else box.prepend(talk);
+  if(said){said.classList.add('tk-bubble','you');talk.append(said);}
+  const line=tkGuestLine(m,k,kind,silly);
+  if(quip)quip.remove();
+  const more=()=>{
+    const b=document.createElement('button');b.type='button';b.className='tk-more secondary-button';
+    b.textContent=tkSay(kind==='best'?TK.ui.reply:TK.ui.again);
+    b.onclick=()=>{b.remove();
+      if(kind==='best'){
+        tkYou(talk,tkSay(tkPick(TK.you[team?'team':'guest'],growth.answers)),tkSay(TK.ui.you),'best');
+        tkGuest(talk,m,tkSay(tkPick(TK.bye[team?'team':'guest'],growth.answers+i)));
+      }else{
+        const best=m.choices.find(c=>c[1]>=bestOf(m));
+        tkYou(talk,best?best[0]:'',tkSay(TK.ui.retry),'best retry');
+        tkGuest(talk,m,tkWin(en),()=>{if(!joyCalm()){const el=talk.lastElementChild;if(el){const [x,y]=centerOf(el);burst(x,y,.4);}}});
+      }
+      sound('soft');narrativeText=body.innerText;};
+    talk.append(b);narrativeText=body.innerText;
+  };
+  const g=tkGuest(talk,m,line,more);
+  if(quip)g.classList.add('gm-quip');
+  narrativeText=body.innerText;
+  return r;
+};
+{const st=document.createElement('style');st.textContent=
+'.tk-talk{display:grid;gap:8px;margin:4px 0 6px}'+
+'.tk-talk .f2-said{margin:0}.tk-bubble.you{justify-self:end;max-width:88%;border-radius:18px 18px 4px 18px}'+
+'.tk-row{display:flex;align-items:flex-end;gap:8px;max-width:94%;animation:f2In .3s ease-out both}'+
+'.tk-bubble.them{position:relative;margin:0;padding:10px 14px;border-radius:18px 18px 18px 4px;background:#fffdf7;border:1.5px solid #cfe0c6;box-shadow:0 3px 10px rgba(31,74,61,.1);font:italic 16px/1.45 Georgia,serif;color:#1f3d33;animation:f2Pop .35s cubic-bezier(.3,1.6,.5,1) both}'+
+'.tk-bubble.them.gm-quip{background:#fffaf0;border-color:#e3c47a}'+
+'.tk-bubble.typing{display:flex;gap:5px;align-items:center;min-height:22px;padding:12px 16px;width:auto}'+
+'.tk-bubble.typing i{width:7px;height:7px;border-radius:50%;background:#8fae96;animation:tkDot 1s infinite ease-in-out}.tk-bubble.typing i:nth-child(2){animation-delay:.15s}.tk-bubble.typing i:nth-child(3){animation-delay:.3s}'+
+'.tk-face{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 35% 30%,#3b6a5a,#173c34);color:#f3e3b5;font:13px Georgia,serif;box-shadow:0 0 0 2px #e3c47f}'+
+'.tk-face.other{background:#f3efe2;font-size:17px}'+
+'.tk-face.has-face{background:radial-gradient(circle at 50% 34%,#fffaf0 0 30%,#fde3ec 31% 54%,#e3dcf6 55% 100%);align-items:end}'+
+'.tk-face canvas{display:block;width:36px;height:auto;image-rendering:pixelated;margin-bottom:2px}'+
+'.tk-more{justify-self:start;margin-left:44px;min-height:40px;padding:6px 14px;font-size:14px;border-radius:20px;animation:f2In .3s ease-out both}'+
+'.tk-bubble.retry{border-style:dashed}'+
+'@keyframes tkDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}'+
+'@media(max-width:520px){.tk-bubble.them{font-size:15px}.tk-face{width:32px;height:32px}.tk-face canvas{width:32px}.tk-more{margin-left:40px}}'+
+'@media(prefers-reduced-motion:reduce){.tk-row,.tk-bubble.them,.tk-more,.tk-bubble.typing i{animation:none!important}}'+
+'body.reduce-motion .tk-row,body.reduce-motion .tk-bubble.them,body.reduce-motion .tk-more{animation:none!important}';
+document.head.append(st);}
+/* ==== end TALK v1 ==== */
 /* ==== QUESTION SHAPES v1: not every guest moment is "pick the best reply" ====
    From the second quick shift on, one calm shift slot (guest 3) and every third "help another guest"
    in the manor become a new shape: Sort it, Put it in order, Spot the slip, or Who can help? (timed, optional).
