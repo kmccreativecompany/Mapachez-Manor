@@ -14898,6 +14898,267 @@ showMomentResult=function(i,k,mode,host){
 document.head.append(st);}
 /* ==== end FUN v2 ==== */
 
+/* ==== QUESTION SHAPES v1: not every guest moment is "pick the best reply" ====
+   From the second quick shift on, one calm shift slot (guest 3) and every third "help another guest"
+   in the manor become a new shape: Sort it, Put it in order, Spot the slip, or Who can help? (timed, optional).
+   Each teaches one real hotel habit. Code-drawn, no new assets, English + Spanish. Save: mapachez_shapes_v1. */
+const QS_KEY='mapachez_shapes_v1';
+let qs={played:0,perfect:0,since:0,next:{sort:0,order:0,slip:0,route:0}};
+try{const v=JSON.parse(localStorage.getItem(QS_KEY)||'null');if(v&&typeof v==='object'){qs.played=Math.max(0,v.played|0);qs.perfect=Math.max(0,v.perfect|0);qs.since=Math.max(0,v.since|0);
+  for(const k in qs.next)qs.next[k]=Math.max(0,(v.next&&v.next[k])|0);}}catch{}
+const qsStore=()=>{try{localStorage.setItem(QS_KEY,JSON.stringify(qs));}catch{}};
+const QS_AT=2,QS_ROUTE_SECONDS=16,QS_KINDS=['sort','order','slip','route'];
+const qL=p=>Array.isArray(p)?f2(p[0],p[1]):p;
+const QS={
+  sort:{icon:'🗂️',badge:['NEW KIND OF QUESTION · SORT IT','NUEVO TIPO DE PREGUNTA · CLASIFICA'],
+    how:['Tap where each card belongs.','Toca dónde va cada tarjeta.'],
+    sets:[
+      {id:'privacy',bar:'trust',guest:'Bartholomew Quill',title:['Share it or keep it private?','¿Se comparte o es privado?'],
+       say:['“I am a very old friend of Ms. Sato. Very old. Centuries, practically. Which room is she in?”','“Soy un viejo amigo de la Sra. Sato. Muy viejo. Casi de siglos. ¿En qué habitación está?”'],
+       bins:[['✅','Fine to share','Se puede decir'],['🔒','Keep private','Es privado']],
+       cards:[[['What time breakfast starts','A qué hora empieza el desayuno'],0],[['Which room Ms. Sato is in','En qué habitación está la Sra. Sato'],1],[['The manor’s street address','La dirección de la mansión'],0],[['Whether Mr. Ruiz has checked in yet','Si el Sr. Ruiz ya llegó'],1],[['Where the nearest pharmacy is','Dónde está la farmacia más cercana'],0]],
+       hint:['Hotel facts are for anyone. Facts about a guest are not.','Los datos del hotel son para cualquiera. Los datos de un huésped, no.'],
+       why:['Anything about the hotel is yours to share. Anything about a guest (their room, whether they are staying here, when they come and go) stays private. Offer instead: “I would be happy to take a message and pass it along.”','Todo lo del hotel se puede compartir. Todo lo de un huésped (su habitación, si está alojado, cuándo entra o sale) es privado. Ofrece: “Con gusto le tomo un mensaje y se lo hago llegar.”']},
+      {id:'urgent',bar:'care',guest:'Pip Larkspur',title:['Act now or note it for later?','¿Actuar ya o anotarlo para después?'],
+       say:['“I made a list of everything I noticed today. I am very observant. Also slightly damp.”','“Hice una lista de todo lo que noté hoy. Soy muy observador. Y estoy un poco mojado.”'],
+       bins:[['🚨','Act now','Actuar ya'],['📝','Note for later','Anotar']],
+       cards:[[['A smell of smoke on the second floor','Olor a humo en el segundo piso'],0],[['Would like extra hangers tomorrow','Quiere más ganchos mañana'],1],[['Water dripping through a ceiling light','Agua goteando por una lámpara del techo'],0],[['Prefers a feather-free pillow next stay','Prefiere almohada sin plumas la próxima vez'],1],[['Nearly slipped on a wet stair','Casi se resbala en un escalón mojado'],0]],
+       hint:['Could someone get hurt? Then it cannot wait.','¿Alguien podría lastimarse? Entonces no puede esperar.'],
+       why:['Anything that could hurt someone (smoke, water near electricity, a slippery floor) gets handled right away and reported to your manager. Preferences go into the guest’s profile, so the next shift remembers too.','Todo lo que pueda lastimar a alguien (humo, agua cerca de la electricidad, un piso resbaloso) se atiende de inmediato y se informa al gerente. Las preferencias van al perfil del huésped para que el siguiente turno también las recuerde.']},
+      {id:'owner',bar:'team',guest:'Mrs. Odalys Fern',title:['Mine to handle, or my manager’s?','¿Lo resuelvo yo o mi gerente?'],
+       say:['“I have a few small things, and one enormous thing. I will let you guess which is which.”','“Tengo unas cositas pequeñas y una cosa enorme. Te dejo adivinar cuál es cuál.”'],
+       bins:[['🙋','I can handle it','Lo resuelvo yo'],['📣','Bring in my manager','Llamo al gerente']],
+       cards:[[['Directions to the beach','Cómo llegar a la playa'],0],[['A refund for three nights','Un reembolso de tres noches'],1],[['A wake-up call at 6 AM','Una llamada de despertador a las 6 a. m.'],0],[['“Someone took my wallet in the lobby.”','“Alguien se llevó mi cartera en el vestíbulo.”'],1],[['An extra towel','Una toalla extra'],0]],
+       hint:['Everyday requests are yours. Big money and safety go up.','Lo cotidiano es tuyo. El dinero grande y la seguridad suben.'],
+       why:['Small, everyday requests are yours to own: say yes and do it. Money beyond your limit and anything about safety go to your manager right away, with a warm handoff so the guest never repeats their story. Every hotel sets its own limits, so learn yours.','Las peticiones pequeñas son tuyas: di que sí y hazlo. El dinero fuera de tu límite y todo lo de seguridad va al gerente de inmediato, con un buen traspaso para que el huésped no repita su historia. Cada hotel fija sus límites, así que aprende los tuyos.']}
+    ]},
+  order:{icon:'🔢',badge:['NEW KIND OF QUESTION · PUT IT IN ORDER','NUEVO TIPO DE PREGUNTA · ORDENA'],
+    how:['Tap the steps in the right order.','Toca los pasos en el orden correcto.'],
+    sets:[
+      {id:'checkin',bar:'trust',guest:'Amara Okonkwo',title:['Check-in, step by step','El registro, paso a paso'],
+       say:['“Good evening! I have a reservation, a long drive behind me, and a strong need for a pillow.”','“¡Buenas noches! Tengo una reserva, un largo viaje encima y una gran necesidad de almohada.”'],
+       steps:[['Welcome her by name','Darle la bienvenida por su nombre'],['Confirm her phone with the area code','Confirmar su teléfono con código de área'],['Confirm her email','Confirmar su correo'],['Put a card on file','Registrar una tarjeta'],['Hand over the keys','Entregar las llaves']],
+       hint:['Contact details come before payment, and keys always come last.','Los datos de contacto van antes del pago, y las llaves siempre al final.'],
+       why:['A warm welcome first. Then the phone (with area code) and email, so the hotel can reach her if anything comes up. The card on file covers incidentals. Keys come last. Every HMS looks a little different, but this is the general order.','Primero una bienvenida cálida. Luego el teléfono (con código de área) y el correo, para poder contactarla si pasa algo. La tarjeta cubre los gastos extra. Las llaves van al final. Cada sistema es un poco distinto, pero este es el orden general.']},
+      {id:'upset',bar:'trust',guest:'Gorvin Mossback',title:['When a guest is upset','Cuando un huésped está molesto'],
+       say:['“There is sand in my bed. I am a swamp monster. I know the difference between my sand and your sand.”','“Hay arena en mi cama. Soy un monstruo del pantano. Sé distinguir mi arena de su arena.”'],
+       steps:[['Listen without interrupting','Escuchar sin interrumpir'],['Apologize sincerely','Disculparse con sinceridad'],['Fix it, or offer a choice','Resolverlo u ofrecer opciones'],['Thank him and follow up later','Agradecer y dar seguimiento']],
+       hint:['People need to feel heard before they hear a fix.','La gente necesita sentirse escuchada antes de oír una solución.'],
+       why:['Listen first, then apologize, then fix it or offer a choice, then thank the guest and check back later. A follow-up call an hour later often turns a complaint into a loyal guest.','Primero escucha, luego discúlpate, luego resuelve u ofrece opciones, y al final agradece y vuelve a preguntar. Una llamada de seguimiento una hora después suele convertir una queja en un huésped fiel.']},
+      {id:'turnover',bar:'care',guest:'Bea Thornapple',title:['Getting a room ready','Preparar una habitación'],
+       say:['“Room 204 checked out. The guests left a thank-you note and, for some reason, a single maraca.”','“La 204 hizo checkout. Dejaron una nota de agradecimiento y, por alguna razón, una sola maraca.”'],
+       steps:[['Knock and announce Housekeeping','Tocar y anunciar Ama de llaves'],['Strip the bed and clear the trash','Quitar la ropa de cama y la basura'],['Clean the bathroom, make the bed','Limpiar el baño y tender la cama'],['Supervisor inspects the room','La supervisora inspecciona'],['Mark it inspected for the desk','Marcarla como inspeccionada']],
+       hint:['Clean and inspected are two different steps.','Limpia e inspeccionada son dos pasos distintos.'],
+       why:['Always knock and announce, even when the room should be empty. Clean is not the same as ready: only after a supervisor inspects it can the desk give that room to the next guest.','Toca y anúnciate siempre, aunque la habitación deba estar vacía. Limpia no es lo mismo que lista: solo después de la inspección la recepción puede dársela al siguiente huésped.']},
+      {id:'wake',bar:'care',guest:'Lars Eriksen',title:['A wake-up call, done right','Una llamada de despertador bien hecha'],
+       say:['“I have a very early ferry and a very loud snore. Only one of those is your problem.”','“Tengo un ferry muy temprano y unos ronquidos muy fuertes. Solo uno de los dos es su problema.”'],
+       steps:[['Repeat the time back, morning or evening','Repetir la hora, de mañana o de tarde'],['Enter it in the system','Anotarla en el sistema'],['Call at that time with a warm greeting','Llamar a esa hora con un saludo cálido'],['No answer? Call again, then send someone','¿No contesta? Llamar otra vez y luego enviar a alguien']],
+       hint:['Agree on the time before you write it down.','Acuerden la hora antes de anotarla.'],
+       why:['Repeat the time back so you both agree, put it in the system so the next shift sees it, and call with a warm greeting. If nobody answers, call again, then send someone to knock. A missed ferry is a ruined day.','Repite la hora para que ambos estén de acuerdo, anótala en el sistema para que el siguiente turno la vea y llama con un saludo cálido. Si nadie contesta, vuelve a llamar y luego envía a alguien a tocar. Un ferry perdido arruina el día.']}
+    ]},
+  slip:{icon:'🔍',badge:['NEW KIND OF QUESTION · SPOT THE SLIP','NUEVO TIPO DE PREGUNTA · ENCUENTRA EL ERROR'],
+    how:['One part is a slip. Tap it.','Una parte es un error. Tócala.'],
+    sets:[
+      {id:'phone',bar:'trust',guest:'Ms. Hana Sato',title:['Answering the phone','Contestar el teléfono'],
+       say:['The phone rings. A new teammate answers:','Suena el teléfono. Un compañero nuevo contesta:'],
+       parts:[['“Good evening, Mapáchez Manor,','“Buenas noches, Mapáchez Manor,'],['this is the front desk.','le habla recepción.'],['Yep, hang on a sec.','Sí, espere tantito.'],['How may I help you?”','¿En qué puedo ayudarle?”']],slip:2,
+       fix:['“May I place you on a brief hold?” Ask first, in a full sentence, and thank them when you return.','“¿Me permite ponerle en espera un momento?” Pregunta primero, con una frase completa, y agradece al volver.'],
+       why:['Guests hear your words before they see your face. Full sentences, no slang, and always ask before placing anyone on hold.','Los huéspedes oyen tus palabras antes de ver tu cara. Frases completas, sin modismos, y siempre pregunta antes de poner a alguien en espera.']},
+      {id:'lobby',bar:'care',guest:'Mateo Ruiz',title:['Handing over the keys','Entregar las llaves'],
+       say:['A busy lobby. A teammate hands Mr. Ruiz his keys:','Un vestíbulo lleno. Un compañero le entrega las llaves al Sr. Ruiz:'],
+       parts:[['“Welcome to the manor, Mr. Ruiz.','“Bienvenido a la mansión, Sr. Ruiz.'],['You are in Room 203!','¡Está en la habitación 203!'],['Breakfast is from 7 to 10 AM.','El desayuno es de 7 a 10 a. m.'],['Please let us know if you need anything.”','Avísenos si necesita algo.”']],slip:1,
+       fix:['Point to the number written inside the key folder instead. In a busy lobby, a room number said out loud tells strangers where someone sleeps.','Señala el número escrito dentro de la carpeta de la llave. En un vestíbulo lleno, decir el número en voz alta le dice a desconocidos dónde duerme alguien.'],
+       why:['Never say a room number out loud where others can hear. Write it on the key folder and point to it.','Nunca digas un número de habitación en voz alta donde otros oigan. Escríbelo en la carpeta de la llave y señálalo.']},
+      {id:'dnd',bar:'trust',guest:'Leilani Kahale',title:['A package and a Do Not Disturb sign','Un paquete y un letrero de No molestar'],
+       say:['A package arrives for a guest whose Do Not Disturb sign is on. A teammate’s plan:','Llega un paquete para una huésped con el letrero de No molestar. El plan de un compañero:'],
+       parts:[['Keep the package safe at the desk.','Guardar el paquete en recepción.'],['Call the room right away to tell her.','Llamar a la habitación de inmediato para avisarle.'],['Send her a text that a package is waiting.','Enviarle un mensaje de texto de que hay un paquete.'],['Note it in her profile.','Anotarlo en su perfil.']],slip:1,
+       fix:['Text first. A call rings through the room and wakes the guest. The sign means she asked for quiet, so a message she can read later is the kind choice.','Primero un mensaje de texto. Una llamada suena en la habitación y despierta a la huésped. El letrero significa que pidió silencio, así que un mensaje que lea después es lo más amable.'],
+       why:['Do Not Disturb means quiet. Texting is the first resort; calling disturbs. Keep the item safe and note it, so any teammate can answer when she asks.','No molestar significa silencio. El mensaje de texto es lo primero; llamar molesta. Guarda el paquete y anótalo, para que cualquier compañero pueda responder cuando ella pregunte.']},
+      {id:'unknown',bar:'trust',guest:'Kofi Mensah',title:['A question you cannot answer yet','Una pregunta que aún no sabes responder'],
+       say:['Mr. Mensah asks if the island ferry runs on holidays. A teammate replies:','El Sr. Mensah pregunta si el ferry funciona en días festivos. Un compañero responde:'],
+       parts:[['“That is a wonderful question, Mr. Mensah.','“Muy buena pregunta, Sr. Mensah.'],['I don’t know.','No sé.'],['I would be glad to check the schedule now.','Con gusto reviso el horario ahora.'],['May I call your room in five minutes?”','¿Puedo llamarle a su habitación en cinco minutos?”']],slip:1,
+       fix:['“Let me find out for you.” Never stop at “I don’t know.” Promise to find the answer, and give a real time.','“Permítame averiguarlo.” Nunca te quedes en “No sé.” Promete encontrar la respuesta y da un tiempo real.'],
+       why:['A guest should never hear a dead end. Say what you will do and when: “Let me find out for you. I will call you back within five minutes.”','Un huésped nunca debe oír un callejón sin salida. Di qué harás y cuándo: “Permítame averiguarlo. Le llamo en menos de cinco minutos.”']},
+      {id:'tag',bar:'care',guest:'Nia Johnson',title:['A luggage tag for the bellman','Una etiqueta para el botones'],
+       say:['The bellman shows you the tag he wrote for Ms. Johnson’s bag:','El botones te muestra la etiqueta que escribió para la maleta de la Sra. Johnson:'],
+       parts:[['Name: Nia Johnson','Nombre: Nia Johnson'],['Departs: Saturday','Sale: sábado'],['Room 205','Habitación 205'],['Bags: 2','Maletas: 2']],slip:2,
+       fix:['Tags show the guest’s name and departure day, never the room number. Bags sit in the luggage room and travel through the lobby, where anyone can read them.','La etiqueta lleva el nombre y el día de salida, nunca el número de habitación. Las maletas pasan por el vestíbulo, donde cualquiera puede leerlas.'],
+       why:['Name and departure date only. A room number on a bag tells strangers where someone sleeps.','Solo nombre y fecha de salida. Un número de habitación en una maleta le dice a desconocidos dónde duerme alguien.']}
+    ]},
+  route:{icon:'📞',badge:['NEW KIND OF QUESTION · WHO CAN HELP?','NUEVO TIPO DE PREGUNTA · ¿QUIÉN AYUDA?'],
+    how:['Send each request to the right team. Beat the candle for a bonus.','Envía cada petición al equipo correcto. Gánale a la vela para un extra.'],
+    teams:[['🛏️','Housekeeping','Ama de llaves'],['🔧','Maintenance','Mantenimiento'],['🍽️','Kitchen','Cocina'],['🧳','Bell desk','Botones']],
+    pool:[[['“Could we have two more pillows, please?”','“¿Nos podrían traer dos almohadas más?”'],0],[['“The air conditioner is rattling like a tambourine.”','“El aire acondicionado suena como pandereta.”'],1],[['“I would love a pot of tea in my room.”','“Me encantaría una tetera en mi habitación.”'],2],[['“Our bags are still in the car.”','“Nuestras maletas siguen en el coche.”'],3],[['“The bathroom light keeps flickering.”','“La luz del baño parpadea.”'],1],[['“May we have fresh towels?”','“¿Nos traen toallas limpias?”'],0],[['“Could you hold our suitcases after checkout?”','“¿Nos guardan las maletas después del checkout?”'],3],[['“Is the soup safe for a nut allergy?”','“¿La sopa es segura para alergia a las nueces?”'],2],[['“The safe in our room will not open.”','“La caja fuerte no abre.”'],1],[['“Could someone bring a crib for the baby?”','“¿Pueden traer una cuna para el bebé?”'],0],[['“We need a hand with six hatboxes.”','“Necesitamos ayuda con seis sombrereras.”'],3],[['“Could breakfast come up at 7:30?”','“¿Pueden subir el desayuno a las 7:30?”'],2]],
+    sets:[
+      {id:'route',bar:'team',guest:'Delores',icon:'🦝',title:['Who can help?','¿Quién puede ayudar?'],
+       say:['Delores slides you the phone. “Four rooms are calling at once. You know who does what. Go.”','Delores te pasa el teléfono. “Cuatro habitaciones llaman a la vez. Tú sabes quién hace qué. Adelante.”'],
+       hint:['Beds and towels, broken things, food, bags.','Camas y toallas, cosas rotas, comida, maletas.'],
+       why:['Knowing who does what lets you promise a real time. Call the right team, then tell the guest who is coming and when: “Housekeeping will bring two pillows within ten minutes.”','Saber quién hace qué te deja prometer un tiempo real. Llama al equipo correcto y dile al huésped quién va y cuándo: “Ama de llaves le llevará dos almohadas en menos de diez minutos.”']}
+    ]}
+};
+let qsRun=null;
+function qsPick(){
+  const kind=QS_KINDS[qs.played%QS_KINDS.length],sets=QS[kind].sets,n=qs.next[kind]%sets.length;
+  qs.next[kind]=n+1;return {kind,set:sets[n]};
+}
+function qsDue(){
+  if(!shift||shift.qsDone||shift.pos!==QS_AT||shift.list.length<=QS_AT)return false;
+  if((growth.shifts|0)<1)return false;
+  if(!shift.fun&&typeof planShift==='function')planShift(shift);
+  if(shift.fun?.rush)return false;
+  return true;
+}
+function qsOpen(mode,pick=qsPick()){
+  if(world)world.stop();
+  const {kind,set}=pick,shape=QS[kind];
+  const kicker=mode==='shift'&&shift?t('QUICK SHIFT · GUEST {n} OF {total}',{n:shift.pos+1,total:shift.list.length}):t('A GUEST NEEDS A HAND');
+  qsRun={kind,set,mode,first:0,total:0,tries:0,step:0,start:0,done:false,items:[]};
+  openModal('<div class="qs" data-kind="'+kind+'" data-set="'+set.id+'"><div class="scene-head">'+(set.icon?'<div class="f2-icon" aria-hidden="true">'+set.icon+'</div>':'<span class="gm-avatar has-face" aria-hidden="true"><canvas class="gm-face"></canvas></span>')+'<div><span class="overline">'+esc(kicker)+'</span><h2 id="modal-heading">'+esc(qL(set.title))+'</h2></div></div>'+
+    (mode==='shift'&&shift?'<div class="gm-dots" aria-hidden="true">'+shift.list.map((_,k)=>'<i class="'+(k<shift.pos?'done':k===shift.pos?'now':'')+'"></i>').join('')+'</div>':'')+
+    '<p class="qs-badge"><span aria-hidden="true">'+shape.icon+'</span> '+esc(qL(shape.badge))+'</p>'+
+    '<p class="f2-say qs-say">'+esc(qL(set.say))+'</p>'+
+    '<p class="qs-how">'+esc(qL(shape.how))+'</p>'+
+    (kind==='route'&&!fun.rush.relaxed?'<div class="f2-time qs-time" aria-hidden="true"><i></i></div>':'')+
+    '<div class="qs-stage" aria-live="polite"></div></div>');
+  const face=body.querySelector('.gm-face');
+  if(face)paintBust(face,momentPerson({guest:set.guest},(qs.played*3)%5),29,2);
+  ({sort:qsSort,order:qsOrder,slip:qsSlip,route:qsRoute})[kind]();
+  narrativeText=body.innerText;
+}
+function qsHint(text){const h=body.querySelector('.qs-hint');if(h){h.textContent='💡 '+text;h.classList.remove('qs-nudge');void h.offsetWidth;h.classList.add('qs-nudge');}}
+function qsMiss(b,text){qsRun.tries++;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');b.disabled=true;joySound('boop');if(text)qsHint(text);}
+function qsGood(b,next){
+  const [x,y]=centerOf(b);b.classList.add('right');if(qsRun.tries===0)qsRun.first++;
+  burst(x,y,.6);joySound('coin',qsRun.step%4);f2Buzz('ok');qsRun.step++;qsRun.tries=0;
+  setTimeout(()=>{if(qsRun&&!qsRun.done)next();},joyCalm()?120:420);
+}
+/* Sort it: one card at a time, two big buckets. */
+function qsSort(){
+  const set=qsRun.set;if(!qsRun.items.length){qsRun.items=f2Shuffle(set.cards);qsRun.total=qsRun.items.length;}
+  const stage=body.querySelector('.qs-stage');if(!stage)return;
+  if(qsRun.step>=qsRun.total)return qsFinish();
+  const [label,bin]=qsRun.items[qsRun.step];
+  stage.innerHTML='<p class="qs-count">'+esc(f2('Card {n} of {t}','Tarjeta {n} de {t}').replace('{n}',qsRun.step+1).replace('{t}',qsRun.total))+'</p>'+
+    '<div class="qs-card">'+esc(qL(label))+'</div><p class="qs-hint" role="status"></p><div class="qs-bins"></div>';
+  const host=stage.querySelector('.qs-bins');
+  set.bins.forEach(([ic,en,es],k)=>{const b=document.createElement('button');b.className='qs-bin qs-bin-'+k;b.innerHTML='<span aria-hidden="true">'+ic+'</span><b>'+esc(f2(en,es))+'</b>';
+    b.onclick=()=>{if(qsRun.done)return;if(k===bin){host.querySelectorAll('button').forEach(o=>o.disabled=true);stage.querySelector('.qs-card').classList.add('qs-fly-'+k);qsGood(b,qsSort);}else qsMiss(b,qL(set.hint));};host.append(b);});
+  narrativeText=body.innerText;
+}
+/* Put it in order: tap the next step; it slides into the numbered list. */
+function qsOrder(){
+  const set=qsRun.set,stage=body.querySelector('.qs-stage');if(!stage)return;
+  qsRun.total=set.steps.length;
+  stage.innerHTML='<ol class="qs-slots">'+set.steps.map(()=>'<li><span></span></li>').join('')+'</ol><p class="qs-hint" role="status"></p><div class="qs-steps"></div>';
+  const host=stage.querySelector('.qs-steps'),slots=stage.querySelectorAll('.qs-slots li');
+  slots[0].classList.add('now');
+  f2Shuffle(set.steps.map((s,k)=>[s,k])).forEach(([s,k])=>{const b=document.createElement('button');b.className='qs-step';b.textContent=qL(s);
+    b.onclick=()=>{if(qsRun.done)return;
+      if(k===qsRun.step){const li=slots[k];li.classList.remove('now');li.classList.add('filled');li.querySelector('span').textContent=qL(s);b.remove();
+        host.querySelectorAll('button').forEach(o=>o.disabled=false);
+        if(qsRun.tries===0)qsRun.first++;qsRun.tries=0;qsRun.step++;const [x,y]=centerOf(li);burst(x,y,.5);joySound('coin',qsRun.step%4);f2Buzz('ok');
+        if(qsRun.step>=qsRun.total)setTimeout(qsFinish,joyCalm()?120:380);else slots[qsRun.step].classList.add('now');}
+      else qsMiss(b,qL(set.hint));narrativeText=body.innerText;};host.append(b);});
+  narrativeText=body.innerText;
+}
+/* Spot the slip: the line is split into tappable parts; find the one that is wrong. */
+function qsSlip(){
+  const set=qsRun.set,stage=body.querySelector('.qs-stage');if(!stage)return;
+  qsRun.total=1;
+  stage.innerHTML='<div class="qs-line"></div><p class="qs-hint" role="status"></p><div class="qs-fix" hidden></div>';
+  const host=stage.querySelector('.qs-line');
+  set.parts.forEach((p,k)=>{const b=document.createElement('button');b.className='qs-part';b.textContent=qL(p);
+    b.onclick=()=>{if(qsRun.done)return;
+      if(k===set.slip){if(qsRun.tries===0)qsRun.first++;b.classList.add('slip');host.querySelectorAll('button').forEach(o=>o.disabled=true);
+        const [x,y]=centerOf(b);burst(x,y,.6);joySound('coin',1);f2Buzz('ok');
+        const fx=stage.querySelector('.qs-fix');fx.hidden=false;fx.innerHTML='<small>'+esc(f2('BETTER','MEJOR'))+'</small>'+esc(qL(set.fix));
+        qsRun.step=1;setTimeout(qsFinish,joyCalm()?200:900);}
+      else{b.classList.add('fine');qsMiss(b,f2('That part is fine. Keep looking.','Esa parte está bien. Sigue buscando.'));}
+      narrativeText=body.innerText;};host.append(b);});
+  narrativeText=body.innerText;
+}
+/* Who can help? Four quick calls, four teams. The candle is only a bonus; relaxed mode has none. */
+function qsRoute(){
+  const shape=QS.route,set=qsRun.set,stage=body.querySelector('.qs-stage');if(!stage)return;
+  if(!qsRun.items.length){const by=[0,1,2,3].map(t=>f2Shuffle(shape.pool.filter(p=>p[1]===t))[0]);qsRun.items=f2Shuffle(by);qsRun.total=4;}
+  if(qsRun.step>=qsRun.total)return qsFinish();
+  if(!qsRun.start){qsRun.start=performance.now();const bar=body.querySelector('.qs-time i');if(bar)requestAnimationFrame(()=>{bar.style.transitionDuration=QS_ROUTE_SECONDS+'s';bar.style.width='0%';});}
+  const [line,team]=qsRun.items[qsRun.step];
+  stage.innerHTML='<p class="qs-count">'+esc(f2('Call {n} of {t}','Llamada {n} de {t}').replace('{n}',qsRun.step+1).replace('{t}',qsRun.total))+'</p>'+
+    '<div class="qs-call"><span aria-hidden="true">☎️</span> '+esc(qL(line))+'</div><p class="qs-hint" role="status"></p><div class="qs-teams"></div>';
+  const host=stage.querySelector('.qs-teams');
+  shape.teams.forEach(([ic,en,es],k)=>{const b=document.createElement('button');b.className='qs-team';b.innerHTML='<span aria-hidden="true">'+ic+'</span><b>'+esc(f2(en,es))+'</b>';
+    b.onclick=()=>{if(qsRun.done)return;if(k===team){host.querySelectorAll('button').forEach(o=>o.disabled=true);qsGood(b,qsRoute);}else qsMiss(b,qL(set.hint));};host.append(b);});
+  narrativeText=body.innerText;
+}
+function qsFinish(){
+  const run=qsRun;if(!run||run.done)return;run.done=true;
+  const set=run.set,perfect=run.first>=run.total,half=run.first*2>=run.total;
+  const secs=run.start?(performance.now()-run.start)/1000:0,speedy=run.kind==='route'&&!fun.rush.relaxed&&secs<=QS_ROUTE_SECONDS;
+  const pts=perfect?10:half?6:3,tips=(perfect?3:half?2:1)+(speedy?1:0),bar=set.bar,label=BARS.find(([b])=>b===bar)[1];
+  const before=growth.pts[bar];growth.pts[bar]+=pts;markNight();storeGrowth();
+  qs.played++;if(perfect)qs.perfect++;qsStore();
+  if(run.mode==='shift'&&shift){shift.pts+=pts;if(perfect)shift.best++;shift.joyTips=(shift.joyTips||0)+tips;}
+  const end=tierProgress(growth.pts[bar]),startPct=tierOf(before)===tierOf(growth.pts[bar])?tierProgress(before).pct:0,tier=tierOf(growth.pts[bar]);
+  const tm=body.querySelector('.qs-time');if(tm)tm.hidden=true;
+  const stage=body.querySelector('.qs-stage');if(!stage)return;
+  const box=document.createElement('div');box.className='gm-result qs-done '+(perfect?'best':half?'ok':'miss');box.setAttribute('role','status');
+  box.innerHTML='<p class="gm-verdict"><span aria-hidden="true">'+(perfect?'✨':half?'👍':'🌱')+'</span> '+esc(perfect?f2('Every one right the first time!','¡Todo bien a la primera!'):half?f2('Nicely sorted.','Bien resuelto.'):f2('All sorted. Now you know the way.','Resuelto. Ahora ya sabes cómo.'))+'</p>'+
+    '<p class="f2-stats"><span>'+esc(f2('{n} of {t} right the first time','{n} de {t} a la primera').replace('{n}',run.first).replace('{t}',run.total))+'</span>'+(speedy?'<span class="f2-speedy">⚡ '+esc(f2('Speedy','Rapidísimo'))+' · '+secs.toFixed(1)+'s</span>':'')+'</p>'+
+    '<div class="sk-card"><span class="overline">'+esc(f2('WHY IT MATTERS','POR QUÉ IMPORTA'))+'</span><p>'+esc(qL(set.why))+'</p></div>'+
+    '<div class="gm-gain"><div><b>'+esc(t(label).toUpperCase())+' +'+pts+'</b><span class="tier-badge tier-'+tier+'">'+esc(TIERS[tier][1])+'</span></div><span class="bar" role="meter" aria-label="'+esc(t('{bar} level progress',{bar:t(label)}))+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+end.pct+'"><i style="width:'+startPct+'%"></i></span><small>'+(end.toNext?esc(t('{n} more to {tier}',{n:end.toNext,tier:TIERS[tier+1][1]})):esc(t('Top level reached')))+'</small></div>'+
+    '<div class="action-row"></div>';
+  if(run.kind==='slip')stage.append(box);else stage.replaceChildren(box);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const b=box.querySelector('.gm-gain .bar i');if(b)b.style.width=end.pct+'%';}));
+  const row=box.querySelector('.action-row');
+  const add=(text,primary,go)=>{const b=document.createElement('button');b.className=primary?'primary-button':'secondary-button';b.textContent=text;b.onclick=()=>{qsRun=null;go();};row.append(b);return b;};
+  let focus;
+  if(run.mode==='shift'&&shift){shift.pos++;
+    focus=shift.pos<shift.list.length?add(t('Next guest →'),true,()=>openGuestMoment(shift.list[shift.pos],'shift')):add(t('See how you did →'),true,finishShift);}
+  else{add(t('Help another guest'),false,()=>openGuestMoment());focus=add(titleVisible?t('Done'):t('Back to the manor'),true,closeModal);}
+  hmsReward(box.querySelector('.gm-verdict'),tips,0,{big:perfect,word:speedy?'⚡':''});
+  f2Buzz(perfect?'best':'ok');focus.focus({preventScroll:true});
+  try{box.scrollIntoView({block:'nearest',behavior:joyCalm()?'auto':'smooth'});}catch{}
+  narrativeText=body.innerText;
+}
+const qsOpenGuestMoment=openGuestMoment;
+openGuestMoment=function(i,mode='world'){
+  if(mode==='shift'&&qsDue()){shift.qsDone=true;return qsOpen('shift');}
+  if(mode==='world'&&i===undefined&&!titleVisible&&(growth.shifts|0)>=1){qs.since++;qsStore();if(qs.since>=3){qs.since=0;qsStore();return qsOpen('world');}}
+  qsRun=null;
+  return qsOpenGuestMoment.apply(this,arguments);
+};
+{const st=document.createElement('style');st.textContent=
+'.qs-badge{display:inline-flex;align-items:center;gap:6px;margin:4px 0 8px;padding:4px 12px;border-radius:20px;background:linear-gradient(135deg,#e7f3e6,#f6efd9);border:1.5px solid #b9d5b3;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.1em;color:#2f6a52}'+
+'.qs-how{margin:0 0 8px;font:600 15px/1.4 system-ui,sans-serif;color:#4c5f56}'+
+'.qs-count{margin:0 0 6px;font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.12em;color:#9a7b3b;text-transform:uppercase}'+
+'.qs-card{margin:0 auto 10px;max-width:360px;padding:18px 16px;border-radius:16px;background:#fffdf6;border:2px solid #e2d6b4;box-shadow:0 6px 0 #efe4c6,0 10px 22px rgba(31,61,51,.12);text-align:center;font:700 19px/1.35 Georgia,serif;color:#1f3d33;animation:qsDeal .35s cubic-bezier(.3,1.5,.5,1) both}'+
+'.qs-card.qs-fly-0{animation:qsFlyL .4s ease-in forwards}.qs-card.qs-fly-1{animation:qsFlyR .4s ease-in forwards}'+
+'.qs-bins,.qs-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}'+
+'.qs-bin,.qs-team{min-height:76px;padding:10px 8px;border-radius:16px;border:2px solid #e2d6b4;background:#fffdf6;color:#1f3d33;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 16px/1.2 system-ui,sans-serif;touch-action:manipulation;transition:transform .12s}'+
+'.qs-bin span,.qs-team span{font-size:28px;line-height:1}.qs-bin-0{background:#eef7ee;border-color:#b9dcb9}.qs-bin-1{background:#f3effa;border-color:#d8cdef}'+
+'.qs-bin:active,.qs-team:active,.qs-step:active,.qs-part:active{transform:scale(.95)}'+
+'.qs-bin:disabled,.qs-team:disabled,.qs-step:disabled{opacity:.5}.qs-bin.right,.qs-team.right{opacity:1;border-color:#5f9b72;box-shadow:0 0 0 4px rgba(95,155,114,.25);animation:f2Pop .3s ease-out}'+
+'.qs-bin.shake,.qs-team.shake,.qs-step.shake,.qs-part.shake{animation:f2Shake .35s ease-in-out}'+
+'.qs-call{margin:0 0 10px;padding:14px;border-radius:16px 16px 16px 4px;background:#fff;border:1.5px solid #e2d6b4;font:italic 18px/1.4 Georgia,serif;color:#1f3d33;animation:qsDeal .3s ease-out both}'+
+'.qs-slots{list-style:none;counter-reset:qs;margin:0 0 10px;padding:0;display:grid;gap:6px}'+
+'.qs-slots li{counter-increment:qs;display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:12px;border:2px dashed #e2d6b4;background:#fbf7ec;font:600 15px/1.3 system-ui,sans-serif;color:#1f3d33}'+
+'.qs-slots li::before{content:counter(qs);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#efe6cf;color:#7a6a3e;font:700 14px/1 Georgia,serif}'+
+'.qs-slots li.now{border-color:#d9b45a;background:#fff8e1}.qs-slots li.filled{border-style:solid;border-color:#b9dcb9;background:#eef7ee;animation:f2Pop .3s ease-out}.qs-slots li.filled::before{background:#5f9b72;color:#fff}'+
+'.qs-steps{display:grid;gap:8px}'+
+'.qs-step{min-height:50px;padding:10px 14px;border-radius:14px;border:2px solid #e2d6b4;background:#fffdf6;color:#1f3d33;font:600 16px/1.3 system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}'+
+'.qs-line{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px;padding:14px;border-radius:16px;background:#fff;border:1.5px solid #e2d6b4}'+
+'.qs-part{padding:8px 12px;border-radius:12px;border:2px dashed #d9c79a;background:#fffaf0;color:#1f3d33;font:17px/1.35 Georgia,serif;cursor:pointer;text-align:left;touch-action:manipulation}'+
+'.qs-part.fine{border-style:solid;border-color:#b9dcb9;background:#eef7ee;opacity:.75}.qs-part.slip{border-style:solid;border-color:#d27a5a;background:#fde9e1;text-decoration:line-through;text-decoration-color:#d27a5a;opacity:1;animation:f2Pop .3s ease-out}'+
+'.qs-fix{margin:0 0 10px;padding:10px 14px;border-radius:14px;background:linear-gradient(135deg,#fff6d6,#ffeaa8);border:1.5px solid #e0b44c;font:600 15px/1.45 system-ui,sans-serif;color:#24453a;animation:f2In .35s ease-out both}.qs-fix small{display:block;font:700 10px/1.4 system-ui,sans-serif;letter-spacing:.14em;color:#9a7b3b}'+
+'.qs-hint{min-height:0;margin:0 0 8px;font:15px/1.4 system-ui,sans-serif;color:#7a4a2e}.qs-hint.qs-nudge{animation:f2In .25s ease-out}'+
+'.qs-done{animation:f2In .35s ease-out both}'+
+'@keyframes qsDeal{from{opacity:0;transform:translateY(-10px) rotate(-2deg)}to{opacity:1;transform:none}}@keyframes qsFlyL{to{opacity:0;transform:translate(-40%,70px) rotate(-10deg) scale(.7)}}@keyframes qsFlyR{to{opacity:0;transform:translate(40%,70px) rotate(10deg) scale(.7)}}'+
+'@media(max-width:520px){.qs-card{font-size:18px;padding:16px 12px}.qs-step{font-size:15px;min-height:46px}.qs-slots li{min-height:36px;font-size:14px}.qs-part{font-size:16px}}'+
+'@media(prefers-reduced-motion:reduce){.qs-card,.qs-call,.qs-slots li.filled,.qs-part.slip,.qs-fix,.qs-done,.qs-bin.right,.qs-team.right{animation:none!important}.qs-card[class*="qs-fly"]{opacity:.3}}';
+document.head.append(st);}
+/* ==== end QUESTION SHAPES v1 ==== */
+
 /* Opening a credential link (?cert=...) shows that certificate. Kept last, after every course registers. */
 {const d=certParse(location.search);if(d)setTimeout(()=>certView(d),0);}
 
