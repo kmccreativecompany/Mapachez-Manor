@@ -38,7 +38,11 @@ class Luggage(fbase.Friendly):
         self.page.locator('.lg-code').click()
         for d in '123':
             self.page.locator(f'.lg-digit[data-d="{d}"]').click()
-        self.assertIn('Not quite', self.say())
+        # A wrong code never holds the player back: Delores opens it with her master key.
+        self.assertIn('master key', self.say())
+        self.assertIn('open', self.page.locator('#lg-room').get_attribute('class'))
+        self.page.locator('.lg-lock').click()
+        self.page.locator('.lg-code').click()
         for d in '416':
             self.page.locator(f'.lg-digit[data-d="{d}"]').click()
         self.assertIn('open', self.page.locator('#lg-room').get_attribute('class'))

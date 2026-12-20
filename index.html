@@ -12156,7 +12156,7 @@ body.reduce-motion .ph-tile.rw-calling{animation:none}
 /* ==== end ROOM WAIT v1 ==== */
 /* ==== LUGGAGE v1: a locked luggage room, a practice clock with 4 PM check-in, impatient guests,
    "something went wrong" moments, and two make-believe luxury programs ====
-   - The luggage room sits by the front desk (west wall of the foyer on the map). Only the master key or the door code opens it.
+   - The luggage room sits by the front desk (west wall of the foyer on the map). The master key opens it in one tap. The door code is optional (only if the player knows it), and a wrong code never blocks: Delores opens it with her key.
      Bags carry tags; the player matches tags to the room board, sends updates, helps the guest in,
      and delivers bags once they have their keys.
    - A practice clock starts at 1:00 PM. Standard check-in is 4 PM, because housekeeping needs the
@@ -12191,9 +12191,9 @@ const LG_TEXT={
   doneFix:'📻 Evelyn: “The faucet is fixed, and Room {r} is inspected and ready.” ✨',
   room:'🔒 Luggage room · by the front entrance',
   locked:'Locked. Only staff with the master key or the door code may go in, so every guest’s bags stay safe.',
-  key:'🗝️ Use the master key',code:'🔢 Enter the door code',
-  codeHint:'Delores: “The code is 4-1-6, like 4 PM is 16:00. Never say it out loud in the lobby.”',
-  codeWrong:'🌱 Not quite. The code is on your shift note: 4-1-6.',
+  key:'🗝️ Use the master key',code:'🔢 I know the door code',
+  codeHint:'Delores: “Only if you know it, and never say it out loud in the lobby. Not sure? The master key works just as well.”',
+  codeWrong:'Delores: “No worries, I have my master key. Here you go. Lock it behind you every time.”',
   opened:{key:'Delores: “Master key in, door open. Lock it behind you every time.”',code:'Delores: “Code accepted. Lock it behind you every time.”'},
   lock:'🔒 Lock the door',lockedSay:'Delores: “Locked. Bags safe, heart calm.”',
   empty:'No bags in here yet. When a guest is waiting, offer to keep their luggage safe.',
@@ -12249,9 +12249,9 @@ const LG_TEXT={
   doneFix:'📻 Evelyn: “El grifo está arreglado y la {r} está inspeccionada y lista.” ✨',
   room:'🔒 Cuarto de equipaje · junto a la entrada',
   locked:'Cerrado con llave. Solo el personal con la llave maestra o el código puede entrar, para que las maletas de cada huésped estén seguras.',
-  key:'🗝️ Usar la llave maestra',code:'🔢 Marcar el código',
-  codeHint:'Delores: “El código es 4-1-6, como las 4 PM son las 16:00. Nunca lo digas en voz alta en el vestíbulo.”',
-  codeWrong:'🌱 Casi. El código está en tu nota de turno: 4-1-6.',
+  key:'🗝️ Usar la llave maestra',code:'🔢 Sé el código',
+  codeHint:'Delores: “Solo si lo sabes, y nunca lo digas en voz alta en el vestíbulo. ¿No estás seguro? La llave maestra funciona igual de bien.”',
+  codeWrong:'Delores: “No pasa nada, tengo mi llave maestra. Aquí tienes. Ciérrala siempre al salir.”',
   opened:{key:'Delores: “Llave maestra, puerta abierta. Ciérrala siempre al salir.”',code:'Delores: “Código correcto. Ciérrala siempre al salir.”'},
   lock:'🔒 Cerrar con llave',lockedSay:'Delores: “Cerrado. Maletas a salvo, corazón tranquilo.”',
   empty:'Aún no hay maletas. Cuando un huésped espere, ofrécele guardar su equipaje a salvo.',
@@ -12420,7 +12420,7 @@ function lgRoom(){
     if(ph.lug.pad){pad.hidden=false;
       pad.innerHTML='<output class="lg-shown">'+(ph.lug.code.replace(/./g,'●')||'· · ·')+'</output><div class="lg-keys"></div>';
       for(const d of ['1','2','3','4','5','6','7','8','9','0']){const b=document.createElement('button');b.type='button';b.className='lg-digit';b.textContent=d;b.dataset.d=d;
-        b.onclick=()=>{ph.lug.code+=d;if(ph.lug.code.length>=3){if(ph.lug.code==='416'){ph.lug.open=true;ph.lug.pad=false;ph.say=LG.opened.code;joySound('open',1);}else{ph.lug.code='';ph.say=LG.codeWrong;joySound('boop');}}else joySound('pop');phRender();};
+        b.onclick=()=>{ph.lug.code+=d;if(ph.lug.code.length>=3){if(ph.lug.code==='416'){ph.lug.open=true;ph.lug.pad=false;ph.say=LG.opened.code;joySound('open',1);}else{ph.lug.code='';ph.lug.open=true;ph.lug.pad=false;ph.say=LG.codeWrong;joySound('open',1);}}else joySound('pop');phRender();};
         pad.querySelector('.lg-keys').append(b);}}
     sec.append(door);
   }else{
