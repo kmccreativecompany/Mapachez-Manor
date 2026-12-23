@@ -90,6 +90,7 @@ class DeskBreak(FunV2):
     def test_01_second_shift_has_one_desk_game_and_it_pays_tips(self):
         tips = self.page.evaluate('window.f2Test.tips')
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for n in range(5):
             if n == 3:
                 desk = self.page.locator('#modal-body .f2-desk')
@@ -102,6 +103,7 @@ class DeskBreak(FunV2):
                 self.desk_break()
             self.answer(best=True)
             self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
+        self.page.get_by_role('button', name='Front desk to verify', exact=False).click()
         self.page.wait_for_selector('.gm-summary')
         save = json.loads(self.page.evaluate("localStorage.getItem('mapachez_deskbreak_v1')"))
         self.assertEqual(save['played'], 1)
@@ -114,6 +116,7 @@ class DeskTurns(FunV2):
 
     def test_02_games_take_turns_and_a_wrong_tap_is_gentle(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(3):
             self.answer(best=True)
             self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
@@ -129,10 +132,12 @@ class DeskTurns(FunV2):
 class FirstShift(FunV2):
     def test_01_the_first_quick_shift_stays_simple(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(5):
             self.assertEqual(self.page.locator('#modal-body .f2-desk').count(), 0)
             self.answer(best=True)
             self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
+        self.page.get_by_role('button', name='Front desk to verify', exact=False).click()
         self.page.wait_for_selector('.gm-summary')
 
 
@@ -142,6 +147,7 @@ class Spanish(FunV2):
 
     def test_01_wake_up_desk_break_speaks_spanish(self):
         self.page.locator('#title-quick').click()
+        self.page.locator('#rota-0').click()
         for _ in range(3):
             self.page.wait_for_selector('#modal-body .choice, #modal-body .qs')
             if not self.shape_step():
