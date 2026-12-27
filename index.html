@@ -15449,6 +15449,359 @@ openGuestMoment=function(i,mode='world'){
 document.head.append(st);}
 /* ==== end QUESTION SHAPES v1 ==== */
 
+/* ==== SILVER KEY VISIT v1: one big goal for every shift ====
+   1. The goal. Mapáchez Manor holds four Silver Keys. The Silver Key inspector visits after a few shifts
+      and decides on the fifth. The countdown goes by shifts you play, never calendar days, and keys are never lost.
+   2. One meter. Every guest moves the fifth key. The three bars you already have are the inspector's checklist,
+      and Delores names the soft spot to work on.
+   3. One main button. The title screen and the manor lead with "Start shift"; everything else waits underneath.
+   4. A payoff after every shift: the key moves, a guest posts a review on Starling Reviews (a made-up site),
+      a secret shopper is revealed, and a rumor about the inspector teases the next shift.
+      Tips, gifts, clues and the rest still arrive, folded into "More from tonight".
+   5. Manor Radio reads your best Starling review on air.
+   Save key: mapachez_visit_v1. Tests: tests/test_visit.py. Notes: docs/silver-key-visit.md. ==== */
+const SKV_SAVE='mapachez_visit_v1',SKV_SHIFTS=7,SKV_PASS=75,SKV_RETRY=3,SKV_KEEP=40;
+const SKV_TEXT={
+en:{
+  kicker:'🗝️ The Silver Key visit',inN:'The inspector arrives in {n} shifts',in1:'The inspector arrives next shift',here:'The inspector is here tonight',
+  keep:'Keep all five keys shining',keepIn:'Next visit in {n} shifts',
+  meta:'Fifth key: {pct}% ready.',metaKeep:'All five keys are yours. Keeping them: {pct}% ready.',need:'The inspector looks for {n}%.',
+  reviewsLine:'Starling Reviews: {avg} from {n} reviews',noReviews:'Starling Reviews: no reviews yet',
+  start:'Start shift {n}',visitStart:'Start the visit shift',sub:'5 guests · about 3 minutes',visitSub:'5 guests · the inspector is watching',
+  visitKicker:'🗝️ THE VISIT · GUEST {n} OF {total}',visitDone:'🗝️ THE SILVER KEY VISIT · 5 GUESTS',
+  weak:{trust:'“Guest trust is our soft spot, dear. Tonight, use every guest’s name.”',care:'“Care and safety need a little love, dear. Confirm allergies, every time.”',team:'“Teamwork is our soft spot, dear. Tonight, watch for a handoff.”',even:'“Everything is shining, dear. Keep doing exactly what you’re doing.”',
+        here:'“Deep breath, dear. Treat every guest like they are the inspector, because one of them might be.”',
+        start:'“Welcome, dear. Mapáchez Manor has four Silver Keys, and the inspector is coming to decide on a fifth. Every guest you help brings it closer.”'},
+  gain:'+{n}% to your fifth key',gainKeep:'+{n}% toward keeping your keys',nowReady:'Now {pct}% ready.',leftN:'{n} shifts until the visit.',left1:'The visit is your next shift.',left0:'The inspector arrives on your next shift.',
+  statKey:'fifth key',statStars:'reviews tonight',
+  siteKicker:'⭐ Starling Reviews · new tonight',radioNote:'Manor Radio will read this on air',
+  shopKicker:'🕵️ A secret shopper was watching',
+  shopLine:'During “{title}”, a quiet guest in the lobby was taking notes for the Silver Key inspector.',
+  shopGood:'✓ They saw you do it the Silver Key way. +2% bonus',shopSoft:'↺ They noted what to work on. You will see this kind of guest again.',
+  shopStd:'What they look for: {std}',
+  more:'More from tonight',moreHint:'tips, gifts, clues and your career',
+  next:'Next shift →',nextVisit:'Start the visit shift →',done:'Done for today',
+  passTitle:'The fifth Silver Key is ours!',passKeep:'The manor keeps all five Silver Keys!',
+  passLine:'Delores: “The inspector shook my paw and said this manor has a kind heart and a careful hand. That is you, dear.”',
+  failTitle:'The inspector will come back soon',
+  failLine:'Delores: “No key tonight, and that is perfectly all right. They liked us and want to see a little more. We keep everything we have earned.”',
+  verdictKicker:'🗝️ The inspector’s verdict',scoreLine:'Fifth key: {pct}% ready. The inspector looked for {need}%.',backIn:'They will return in {n} shifts.',
+  newCycle:'A new visit begins. The inspector returns in {n} shifts.',
+  keysPop:'Silver Keys',keyEarned:'Fifth key earned',
+  rumors:[
+    'Rumor has it the inspector always asks for extra pillows, then counts them.',
+    'They say the inspector tests the front desk with one very small, very polite question.',
+    'Delores heard the inspector once sent back a teaspoon for being “too shy.”',
+    'Word in the kitchen: the inspector notices whether you say the guest’s name.',
+    'Theo swears the inspector checked in last year disguised as a very calm houseplant.',
+    'Penny says inspectors always check two things: the coffee is hot and the answers are honest.',
+    'The inspector reportedly counts how many times the phone rings. Three is the magic number.',
+    'Bea heard the inspector loves a handwritten note. Bea has been practicing her cursive.'
+  ],
+  aGuest:'A guest',fromRoom:'{who}, Room {room}',
+  reviews:{
+    trust5:['The night clerk listened like my words were the only ones in the building. I may never stay anywhere else.','I mentioned my birthday once, in passing. There was a candle on my pillow by midnight. I have questions, all happy ones.','They called me by name and remembered my tea. I felt like a regular on my very first night.','Calm, kind and honest about the wait. I have had worse service from my own family.'],
+    care5:['They checked my allergy before I could even mention it. I felt safe enough to try the soup.','Everything arrived exactly right, down to the extra spoon. Somebody here pays attention.','The clerk asked before touching my things. Small detail. Huge comfort.','My order came warm, careful and correct. Even the garnish looked confident.'],
+    team5:['Housekeeping, the kitchen and the desk all knew my request. It was like the building had one brain, and it was kind.','I asked one person for help and three people quietly made it happen. Wonderful teamwork.','The handoff between staff was so smooth that I never had to repeat myself. Not once. I counted.','Everyone here seems to like each other. You can feel it in the hallways.'],
+    four:['Lovely stay. One little mix-up, fixed with a smile. I would come back.','Warm welcome and a cozy room. My request took a moment, but they kept me posted.','Very kind staff. Nearly perfect. The raccoon at the desk deserves a raise.'],
+    three:['A charming manor. My request needed a second try, but everyone was gentle about it.','Kind people and cozy rooms. A few things were still being figured out. I believe in them.','Sweet place. The service was learning as it went, like all of us.']
+  }
+},
+es:{
+  kicker:'🗝️ La visita de la Llave de Plata',inN:'El inspector llega en {n} turnos',in1:'El inspector llega el próximo turno',here:'El inspector está aquí esta noche',
+  keep:'Mantén brillando las cinco llaves',keepIn:'Próxima visita en {n} turnos',
+  meta:'Quinta llave: {pct}% lista.',metaKeep:'Las cinco llaves son tuyas. Para conservarlas: {pct}% listo.',need:'El inspector busca un {n}%.',
+  reviewsLine:'Starling Reviews: {avg} en {n} reseñas',noReviews:'Starling Reviews: todavía no hay reseñas',
+  start:'Empezar el turno {n}',visitStart:'Empezar el turno de la visita',sub:'5 huéspedes · unos 3 minutos',visitSub:'5 huéspedes · el inspector observa',
+  visitKicker:'🗝️ LA VISITA · HUÉSPED {n} DE {total}',visitDone:'🗝️ LA VISITA DE LA LLAVE DE PLATA · 5 HUÉSPEDES',
+  weak:{trust:'“La confianza de los huéspedes es nuestro punto flojo, querida. Esta noche, usa el nombre de cada huésped.”',care:'“El cuidado y la seguridad necesitan un poco de cariño. Confirma las alergias, siempre.”',team:'“El trabajo en equipo es nuestro punto flojo. Esta noche, fíjate en los relevos.”',even:'“Todo brilla, querida. Sigue haciendo exactamente lo que haces.”',
+        here:'“Respira hondo. Trata a cada huésped como si fuera el inspector, porque uno de ellos podría serlo.”',
+        start:'“Bienvenida, querida. La Mansión Mapáchez tiene cuatro Llaves de Plata, y el inspector viene a decidir sobre la quinta. Cada huésped que ayudas la acerca un poco más.”'},
+  gain:'+{n}% para tu quinta llave',gainKeep:'+{n}% para conservar tus llaves',nowReady:'Ahora está {pct}% lista.',leftN:'Faltan {n} turnos para la visita.',left1:'La visita es tu próximo turno.',left0:'El inspector llega en tu próximo turno.',
+  statKey:'quinta llave',statStars:'reseñas de esta noche',
+  siteKicker:'⭐ Starling Reviews · nueva esta noche',radioNote:'Radio Mansión la leerá en el aire',
+  shopKicker:'🕵️ Un cliente misterioso te observaba',
+  shopLine:'Durante “{title}”, un huésped tranquilo en el vestíbulo tomaba notas para el inspector de la Llave de Plata.',
+  shopGood:'✓ Te vio hacerlo al estilo Llave de Plata. +2% extra',shopSoft:'↺ Anotó qué mejorar. Volverás a ver a un huésped así.',
+  shopStd:'Lo que buscan: {std}',
+  more:'Más de esta noche',moreHint:'propinas, regalos, pistas y tu carrera',
+  next:'Siguiente turno →',nextVisit:'Empezar el turno de la visita →',done:'Listo por hoy',
+  passTitle:'¡La quinta Llave de Plata es nuestra!',passKeep:'¡La mansión conserva sus cinco Llaves de Plata!',
+  passLine:'Delores: “El inspector me estrechó la pata y dijo que esta mansión tiene un corazón amable y una mano cuidadosa. Esa eres tú.”',
+  failTitle:'El inspector volverá pronto',
+  failLine:'Delores: “Esta noche no hay llave, y está muy bien. Les gustamos y quieren ver un poquito más. Conservamos todo lo que hemos ganado.”',
+  verdictKicker:'🗝️ El veredicto del inspector',scoreLine:'Quinta llave: {pct}% lista. El inspector buscaba un {need}%.',backIn:'Volverá en {n} turnos.',
+  newCycle:'Empieza una nueva visita. El inspector vuelve en {n} turnos.',
+  keysPop:'Llaves de Plata',keyEarned:'Quinta llave ganada',
+  rumors:[
+    'Dicen que el inspector siempre pide almohadas extra y luego las cuenta.',
+    'Dicen que el inspector pone a prueba la recepción con una pregunta muy pequeña y muy amable.',
+    'Delores oyó que el inspector una vez devolvió una cucharilla por ser “demasiado tímida”.',
+    'Se comenta en la cocina: el inspector se fija en si dices el nombre del huésped.',
+    'Theo jura que el año pasado el inspector se registró disfrazado de planta muy tranquila.',
+    'Penny dice que los inspectores revisan dos cosas: que el café esté caliente y que las respuestas sean honestas.',
+    'Dicen que el inspector cuenta cuántas veces suena el teléfono. Tres es el número mágico.',
+    'Bea oyó que al inspector le encantan las notas escritas a mano. Bea está practicando su caligrafía.'
+  ],
+  aGuest:'Un huésped',fromRoom:'{who}, habitación {room}',
+  reviews:{
+    trust5:['El recepcionista de noche me escuchó como si mis palabras fueran las únicas del edificio. Puede que nunca me aloje en otro sitio.','Mencioné mi cumpleaños una vez, de pasada. A medianoche había una vela en mi almohada. Tengo preguntas, todas felices.','Me llamaron por mi nombre y recordaron mi té. Me sentí cliente habitual desde la primera noche.','Tranquilos, amables y sinceros con la espera. He recibido peor trato de mi propia familia.'],
+    care5:['Revisaron mi alergia antes de que yo pudiera mencionarla. Me sentí lo bastante segura para probar la sopa.','Todo llegó exactamente bien, hasta la cuchara extra. Aquí alguien presta atención.','Preguntaron antes de tocar mis cosas. Un detalle pequeño. Un consuelo enorme.','Mi pedido llegó caliente, cuidado y correcto. Hasta la guarnición se veía segura de sí misma.'],
+    team5:['Limpieza, cocina y recepción conocían mi petición. Era como si el edificio tuviera un solo cerebro, y fuera amable.','Pedí ayuda a una persona y tres la hicieron realidad en silencio. Un trabajo en equipo precioso.','El relevo entre el personal fue tan suave que nunca tuve que repetirme. Ni una vez. Lo conté.','Aquí todos parecen llevarse bien. Se nota en los pasillos.'],
+    four:['Una estancia preciosa. Una pequeña confusión, resuelta con una sonrisa. Volvería.','Bienvenida cálida y habitación acogedora. Mi petición tardó un poco, pero me mantuvieron al tanto.','Personal muy amable. Casi perfecto. El mapache de recepción merece un aumento.'],
+    three:['Una mansión encantadora. Mi petición necesitó un segundo intento, pero todos fueron amables.','Gente amable y habitaciones acogedoras. Algunas cosas aún se estaban resolviendo. Creo en ellos.','Un sitio dulce. El servicio aprendía sobre la marcha, como todos.']
+  }
+}};
+const SKV=()=>SKV_TEXT[profile.lang==='es'?'es':'en'];
+function skvT(k,v){let s=SKV()[k];if(typeof s!=='string')return s;if(v)for(const [a,b] of Object.entries(v))s=s.split('{'+a+'}').join(String(b));return s;}
+function skvFresh(){return {version:1,keys:4,pct:0,left:SKV_SHIFTS-1,cycle:0,visits:0,passed:0,stars:[],best:null,rumor:0};}
+function skvLoad(){
+  const d=skvFresh();let v=null;try{v=JSON.parse(localStorage.getItem(SKV_SAVE)||'null');}catch{}
+  if(!v||typeof v!=='object'||v.version!==1)return d;
+  d.keys=Math.min(5,Math.max(4,v.keys|0));d.pct=Math.min(100,Math.max(0,v.pct|0));d.left=Math.min(SKV_SHIFTS,Math.max(0,v.left|0));
+  for(const k of ['cycle','visits','passed','rumor'])d[k]=Math.max(0,v[k]|0);
+  if(Array.isArray(v.stars))d.stars=v.stars.map(n=>Math.min(5,Math.max(1,n|0))).slice(-SKV_KEEP);
+  if(v.best&&typeof v.best==='object'&&typeof v.best.text==='string')d.best={text:v.best.text,who:String(v.best.who||''),stars:Math.min(5,Math.max(1,v.best.stars|0)),day:String(v.best.day||'')};
+  return d;
+}
+let skv=skvLoad();
+function skvStore(){try{localStorage.setItem(SKV_SAVE,JSON.stringify(skv));}catch{}}
+const skvDue=()=>skv.left<=0;
+const skvAvg=()=>skv.stars.length?(skv.stars.reduce((a,b)=>a+b,0)/skv.stars.length):0;
+const skvAvgText=()=>skvAvg().toFixed(1)+' ★';
+function skvWeak(){
+  const pts=BARS.map(([k])=>[k,growth.pts[k]|0]).sort((a,b)=>a[1]-b[1]);
+  return pts[2][1]-pts[0][1]<6?'even':pts[0][0];
+}
+function skvBig(){
+  if(skvDue())return skvT('here');
+  if(skv.keys>=5)return skv.left===1?skvT('in1'):skvT('keepIn',{n:skv.left});
+  return skv.left===1?skvT('in1'):skvT('inN',{n:skv.left});
+}
+function skvKeysHTML(big){
+  let h='<div class="skv-keys'+(big?' big':'')+'" role="img" aria-label="'+esc(skvT('keysPop')+': '+skv.keys+' / 5')+'">';
+  for(let k=0;k<5;k++){
+    if(k<4||skv.keys>=5)h+='<span class="skv-key got'+(k===4?' fifth':'')+'">🗝️</span>';
+    else h+='<span class="skv-key next'+(skv.keys>=5?' shine':'')+'" style="--p:'+skv.pct+'%"><span>🗝️</span></span>';
+  }
+  return h+'</div>';
+}
+function skvChecksHTML(){
+  return '<div class="skv-checks">'+BARS.map(([k,label])=>{const p=tierProgress(growth.pts[k]);
+    return '<div class="skv-chk'+(skvWeak()===k?' weak':'')+'"><b>'+esc(label)+'</b><small>'+esc(TIERS[p.t][1])+'</small><span class="skv-bar"><i style="width:'+p.pct+'%"></i></span></div>';}).join('')+'</div>';
+}
+function skvCardHTML(where){
+  const need=' '+skvT('need',{n:SKV_PASS});
+  return '<div class="skv-card '+where+'"><span class="skv-kick">'+esc(skvT('kicker'))+'</span>'+
+    '<b class="skv-big">'+esc(skvBig())+'</b>'+skvKeysHTML()+
+    '<p class="skv-meta"><b>'+esc(skvT(skv.keys>=5?'metaKeep':'meta',{pct:skv.pct}))+'</b>'+esc(need)+'</p>'+
+    skvChecksHTML()+
+    '<p class="skv-rev">'+esc(skv.stars.length?skvT('reviewsLine',{avg:skvAvgText(),n:skv.stars.length}):skvT('noReviews'))+'</p>'+
+    '<p class="skv-del"><span aria-hidden="true">🦝</span><span>'+esc(skvDue()?SKV().weak.here:!skv.stars.length&&!skv.passed?SKV().weak.start:SKV().weak[skvWeak()])+'</span></p></div>';
+}
+function skvShiftLabel(){return skvDue()?skvT('visitStart'):skvT('start',{n:skv.cycle+1});}
+
+/* ---------- Title screen: the goal card and one main button ---------- */
+function skvRenderTitle(){
+  const actions=document.querySelector('#title-screen .title-actions'),q=$('title-quick');if(!actions||!q)return;
+  /* The goal and the main button sit right under the manor's name, above everything else. */
+  let hero=$('skv-hero');
+  if(!hero){hero=document.createElement('div');hero.id='skv-hero';const rule=document.querySelector('#title-screen .title-rule');(rule||actions).after(hero);}
+  let card=$('skv-title');
+  if(!card){card=document.createElement('div');card.id='skv-title';hero.append(card);}
+  card.innerHTML=skvCardHTML('on-title');
+  q.classList.add('primary-button','skv-go');q.classList.remove('glass-button');
+  q.innerHTML='<span>'+esc(skvShiftLabel())+' →</span><small>'+esc(skvDue()?skvT('visitSub'):skvT('sub'))+'</small>';
+  if(q.parentElement!==hero)hero.append(q);
+  actions.classList.add('skv-on');skvQuiet();
+}
+/* The night story buttons stay, as smaller buttons under the main one. */
+function skvQuiet(){for(const id of ['begin','continue']){const b=$(id);if(b&&b.classList.contains('primary-button')){b.classList.remove('primary-button');b.classList.add('glass-button');}}}
+for(const id of ['begin','continue']){const b=$(id);if(b)new MutationObserver(()=>{if(b.classList.contains('primary-button'))skvQuiet();}).observe(b,{attributes:true,attributeFilter:['class']});}
+const skvTranslateTitle=translateTitle;translateTitle=function(){const r=skvTranslateTitle.apply(this,arguments);skvRenderTitle();return r;};
+
+/* ---------- The manor: the same card on top of the growth panel ---------- */
+const skvRenderGrowth=renderGrowth;renderGrowth=function(){
+  const r=skvRenderGrowth.apply(this,arguments);const host=$('growth');
+  if(host){host.classList.add('skv-on');let card=$('skv-side');
+    if(!card){card=document.createElement('div');card.id='skv-side';}
+    card.innerHTML=skvCardHTML('on-side');if(host.firstElementChild!==card)host.prepend(card);
+    const b=$('growth-shift');if(b)b.textContent=skvShiftLabel()+' →';}
+  skvRenderTitle();return r;
+};
+
+/* ---------- During a shift: remember how each guest went ---------- */
+const skvAnswer=answerMoment;answerMoment=function(i,choice){
+  const r=skvAnswer.apply(this,arguments);
+  if(shift&&shift.list&&shift.list[shift.pos]===i){shift.skvStars=shift.skvStars||[];shift.skvStars[shift.pos]=r.isBest?5:r.ok?4:3;}
+  return r;
+};
+const skvQsFinish=qsFinish;qsFinish=function(){
+  const run=qsRun,was=!!run&&!run.done;const r=skvQsFinish.apply(this,arguments);
+  if(was&&run.mode==='shift'&&shift){shift.skvStars=shift.skvStars||[];const perfect=run.first>=run.total,half=run.first*2>=run.total;shift.skvStars[shift.pos]=perfect?5:half?4:3;}
+  return r;
+};
+const skvOpenMoment=openGuestMoment;openGuestMoment=function(i,mode){
+  if(mode==='shift'&&shift&&shift.skvVisit===undefined)shift.skvVisit=skvDue();
+  const r=skvOpenMoment.apply(this,arguments);
+  if(mode==='shift'&&shift&&shift.skvVisit){const k=body.querySelector('.scene-head .overline');if(k){k.textContent=skvT('visitKicker',{n:shift.pos+1,total:shift.list.length});k.classList.add('skv-visit-kick');}}
+  return r;
+};
+
+/* ---------- After a shift: score it, then the payoff ---------- */
+function skvShortName(name){
+  const n=String(name||'').trim();if(!n||/^(a|an|the|un|una|el|la)\s/i.test(n))return skvT('aGuest');
+  const w=n.split(/\s+/);if(w.length===1)return w[0];
+  const titled=/^(dr|mr|mrs|ms|mx|m|lady|lord|sir|sra|sr|srta)\.?$/i.test(w[0]);
+  return (titled?w[0]+' ':w[0]+' ')+w[w.length-1][0]+'.';
+}
+function skvRoom(name){let h=0;for(const ch of String(name))h=(h*31+ch.charCodeAt(0))>>>0;return 201+h%6;}
+function skvReviewText(stars,bar,seed){
+  const R=SKV().reviews,list=stars>=5?R[bar+'5']:stars===4?R.four:R.three;return list[seed%list.length];
+}
+function skvScore(s){
+  const list=s?.list||[],stars=list.map((_,k)=>s.skvStars?.[k]||4);
+  let gain=stars.reduce((a,n)=>a+(n-2),0);
+  const slots=list.map((_,k)=>k);const shopSlot=slots.length?slots[(growth.shifts*7+skv.stars.length)%slots.length]:-1;
+  const shopI=shopSlot>=0?list[shopSlot]:-1,shopGood=shopSlot>=0&&stars[shopSlot]>=5;if(shopGood)gain+=2;
+  /* one review to show: the happiest guest of the shift */
+  let pick=0;stars.forEach((n,k)=>{if(n>stars[pick])pick=k;});
+  const m=GUEST_MOMENTS[list[pick]],bar=m?barOf(m.dept):'trust',seed=growth.shifts+skv.stars.length;
+  const review=m?{text:skvReviewText(stars[pick],bar,seed),who:skvT('fromRoom',{who:skvShortName(m.guest),room:skvRoom(GUEST_EN[list[pick]]||m.guest)}),stars:stars[pick],day:dayKey()}:null;
+  return {stars,gain,shopI,shopGood,review,visit:!!s?.skvVisit};
+}
+function skvApply(res){
+  const before=skv.pct;skv.pct=Math.min(100,skv.pct+res.gain);skv.stars=[...skv.stars,...res.stars].slice(-SKV_KEEP);
+  if(res.review&&(!skv.best||res.review.stars>=skv.best.stars||skv.best.day!==dayKey()))skv.best=res.review;
+  skv.cycle++;skv.rumor++;let verdict=null;
+  if(res.visit){
+    skv.visits++;const pass=skv.pct>=SKV_PASS;verdict={pass,pct:skv.pct,firstKey:pass&&skv.keys<5};
+    if(pass){skv.passed++;skv.keys=Math.min(5,skv.keys+1);skv.pct=0;skv.left=SKV_SHIFTS-1;skv.cycle=0;}
+    else skv.left=SKV_RETRY;
+  }else if(skv.left>0)skv.left--;
+  skvStore();return {before,verdict};
+}
+function skvStarsHTML(n){return '<span class="skv-stars" aria-label="'+n+' / 5">'+'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i></span>';}
+function skvLeftText(){return skvDue()?skvT('left0'):skv.left===1?skvT('left1'):skvT('leftN',{n:skv.left});}
+function skvPayoffHTML(res,ap){
+  let h='<div class="skv-pay">';
+  if(ap.verdict){const v=ap.verdict;
+    h+='<div class="skv-verdict '+(v.pass?'pass':'soft')+'"><span class="skv-kick">'+esc(skvT('verdictKicker'))+'</span>'+
+      '<b class="skv-big">'+esc(v.pass?(v.firstKey?skvT('passTitle'):skvT('passKeep')):skvT('failTitle'))+'</b>'+skvKeysHTML(true)+
+      '<p>'+esc(skvT('scoreLine',{pct:v.pct,need:SKV_PASS}))+' '+esc(v.pass?skvT('newCycle',{n:skv.left}):skvT('backIn',{n:skv.left}))+'</p>'+
+      '<p class="skv-vline">'+esc(v.pass?skvT('passLine'):skvT('failLine'))+'</p></div>';
+  }else{
+    h+='<div class="skv-gain"><span class="skv-key next ring'+(skv.keys>=5?' shine':'')+'" style="--p:'+ap.before+'%" data-to="'+skv.pct+'"><span>🗝️</span></span>'+
+      '<div><b>'+esc(skvT(skv.keys>=5?'gainKeep':'gain',{n:skv.pct-ap.before}))+'</b><span>'+esc(skvT('nowReady',{pct:skv.pct}))+' '+esc(skvLeftText())+'</span></div></div>';
+  }
+  if(res.review)h+='<div class="skv-review"><small>'+esc(skvT('siteKicker'))+'</small>'+skvStarsHTML(res.review.stars)+'<p>“'+esc(res.review.text)+'”</p><cite>'+esc(res.review.who)+' · '+esc(skvT('radioNote'))+'</cite></div>';
+  const sm=GUEST_MOMENTS[res.shopI];
+  if(sm)h+='<div class="skv-shop '+(res.shopGood?'good':'soft')+'"><small>'+esc(skvT('shopKicker'))+'</small><p>'+esc(skvT('shopLine',{title:sm.title}))+'</p>'+
+    '<p class="skv-tick">'+esc(res.shopGood?skvT('shopGood'):skvT('shopSoft'))+'</p><p class="skv-std">'+esc(skvT('shopStd',{std:sm.standard}))+'</p></div>';
+  const R=SKV().rumors;h+='<p class="skv-tease">🌙 '+esc(skvLeftText())+' '+esc(R[(skv.rumor-1+R.length)%R.length])+'</p>';
+  return h+'</div>';
+}
+const skvFinishShift=finishShift;finishShift=function(){
+  const s=shift,res=skvScore(s),ap=skvApply(res);
+  const r=skvFinishShift.apply(this,arguments);
+  try{skvShapeSummary(res,ap);}catch(e){console.error(e);}
+  return r;
+};
+function skvShapeSummary(res,ap){
+  const head=$('modal-heading'),row=$('shift-actions');if(!head||!row)return;
+  if(res.visit){const k=head.previousElementSibling;if(k&&k.classList.contains('overline'))k.textContent=skvT('visitDone');}
+  const pay=document.createElement('div');pay.innerHTML=skvPayoffHTML(res,ap);const payEl=pay.firstElementChild;head.after(payEl);
+  /* the three numbers: best answers, the key, and tonight's reviews */
+  const sum=body.querySelector('.gm-summary');
+  if(sum){const cells=sum.children,avg=res.stars.length?(res.stars.reduce((a,b)=>a+b,0)/res.stars.length).toFixed(1):'–';
+    if(cells[1])cells[1].innerHTML='<b>'+skv.pct+'%</b><small>'+esc(skvT('statKey'))+'</small>';
+    if(cells[2])cells[2].innerHTML='<b>'+avg+' ★</b><small>'+esc(skvT('statStars'))+'</small>';
+    payEl.after(sum);}
+  const del=body.querySelector('.modal-description');if(del&&!ap.verdict)(sum||payEl).after(del);else if(del)del.remove();
+  /* everything else folds into "More from tonight" */
+  const more=document.createElement('details');more.className='skv-more';more.id='skv-more';
+  const icons=[];if(body.querySelector('.joy-panel'))icons.push('🎁');if(body.querySelector('.fun-clue'))icons.push('🔍');if(body.querySelector('.joy-tipline'))icons.push('🪙');if($('cr-shift'))icons.push('🪪');
+  more.innerHTML='<summary><b>'+esc(skvT('more'))+'</b> <span>'+icons.join(' ')+'</span><small>'+esc(skvT('moreHint'))+'</small></summary><div class="skv-more-in"></div>';
+  const inner=more.querySelector('.skv-more-in');
+  const anchor=body.querySelector('.skv-pay .skv-tease')||payEl;
+  let node=(del&&del.isConnected?del:(sum||payEl)).nextElementSibling;
+  while(node&&node!==row){const next=node.nextElementSibling;if(node!==payEl&&node!==sum)inner.append(node);node=next;}
+  row.before(more);
+  /* buttons: one main "Next shift", a gentle "Done for today"; the rest live in More */
+  const btns=[...row.querySelectorAll('button')];const again=btns.find(b=>b.textContent===t('Another quick shift'));
+  const done=btns.find(b=>b.classList.contains('primary-button'));
+  const extra=document.createElement('div');extra.className='action-row skv-more-actions';
+  for(const b of btns)if(b!==again&&b!==done)extra.append(b);
+  if(extra.children.length)inner.append(extra);
+  if(done){done.className='secondary-button';done.textContent=skvT('done');}
+  if(again){again.className='primary-button skv-next';again.textContent=skvDue()?skvT('nextVisit'):skvT('next');row.append(again);}
+  else{const b=document.createElement('button');b.className='primary-button skv-next';b.textContent=skvT('next');b.onclick=()=>startQuickShift();row.append(b);}
+  if(done)row.prepend(done);
+  const ring=payEl.querySelector('.skv-gain .ring');
+  if(ring)requestAnimationFrame(()=>requestAnimationFrame(()=>{ring.style.setProperty('--p',ring.dataset.to+'%');}));
+  if(ap.verdict?.pass){celebrate({icon:'🗝️',kicker:skvT('keysPop'),label:ap.verdict.firstKey?skvT('keyEarned'):skvT('passKeep'),confetti:true});joySound('mystery');}
+  renderGrowth();narrativeText=body.innerText;
+}
+
+/* ---------- Manor Radio: your best Starling review goes on air ---------- */
+const skvRadioSeg=livSegmentHTML;livSegmentHTML=function(seg){
+  if(seg&&seg.kind==='you'&&skv.best){const b=skv.best;
+    return '<div class="liv-seg you skv-on-air"><small>'+esc(LVT.youKind)+' · Starling Reviews</small>'+livStars(b.stars)+'<p>“'+esc(b.text)+'”</p><cite>'+esc(b.who)+'</cite></div>';}
+  return skvRadioSeg.apply(this,arguments);
+};
+
+{const st=document.createElement('style');st.id='skv-style';st.textContent=`
+.skv-card{margin:0 0 14px;padding:13px 14px 11px;border:2px solid #c9a54d;border-radius:18px;background:linear-gradient(135deg,#fff8e4,#f3e3b6);color:#173a2b;text-align:left;font-family:system-ui,-apple-system,sans-serif}
+.skv-card.on-title{max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+.skv-kick{display:block;font:700 11px system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a6a1f}
+.skv-big{display:block;font:normal 22px/1.15 Georgia,serif;color:#173a2b;margin:4px 0 2px}
+.skv-keys{display:flex;gap:7px;margin:9px 0 6px;align-items:center}
+.skv-key{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#173a2b;box-shadow:inset 0 0 0 2px #d8b75c;flex:none}
+.skv-keys.big .skv-key{width:48px;height:48px;font-size:24px}
+.skv-key.next{background:conic-gradient(#e2bd55 0 var(--p),#e9dfc6 var(--p) 100%);box-shadow:0 0 0 3px #fff6d6,0 0 16px 3px rgba(240,201,90,.6);transition:--p 1s}
+.skv-key.next>span{background:#fff8e4;border-radius:50%;width:80%;height:80%;display:grid;place-items:center;font-size:.85em}
+.skv-meta{margin:0;font-size:13px;line-height:1.35;color:#3d4a40}.skv-meta b{color:#173a2b}
+.skv-checks{display:flex;gap:6px;margin-top:9px}
+.skv-chk{flex:1;min-width:0;background:#fffdf6;border:1px solid #e3d3a6;border-radius:11px;padding:6px 6px 7px;text-align:center}
+.skv-chk b{display:block;font-size:11px;color:#173a2b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.skv-chk small{display:block;font-size:10px;color:#8a6a1f}
+.skv-chk.weak{border-color:#d9a441;box-shadow:0 0 0 2px rgba(217,164,65,.35)}
+.skv-bar{display:block;height:5px;border-radius:4px;background:#eadfbf;margin-top:4px;overflow:hidden}.skv-bar i{display:block;height:100%;background:#c9a54d}
+.skv-rev{margin:8px 0 0;font-size:12px;color:#6b5a2e}
+.skv-del{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font:italic 14px/1.35 Georgia,serif;color:#2c3b31}.skv-del>span:first-child{flex:none;width:28px;height:28px;border-radius:50%;background:#173a2b;display:grid;place-items:center;font-size:15px;font-style:normal}
+.title-actions.skv-on{gap:8px}
+#skv-hero{max-width:420px;margin:18px 0 22px}
+#skv-hero .skv-go{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:62px;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 0 0 3px rgba(243,217,138,.35),0 8px 20px rgba(0,0,0,.25)}
+#skv-hero .skv-go small{font-size:12px;font-weight:500;opacity:.85}
+#skv-hero .skv-card.on-title{margin-bottom:12px}
+#growth.skv-on>.growth-bar{display:none}
+.skv-card.on-side{margin:0 0 10px}
+.skv-pay{margin:10px 0 4px;text-align:left}
+.skv-gain{display:flex;gap:12px;align-items:center;background:#173a2b;color:#f6e7b8;border-radius:16px;padding:12px 14px}
+.skv-gain .skv-key{width:54px;height:54px;font-size:26px;box-shadow:0 0 0 3px rgba(255,246,214,.5),0 0 18px 4px rgba(240,201,90,.55)}
+.skv-gain b{display:block;font:normal 22px/1.15 Georgia,serif;color:#ffe08a}.skv-gain span{font-size:13px;line-height:1.35}
+.skv-verdict{border-radius:16px;padding:14px;text-align:center;background:#173a2b;color:#f3e6bd}.skv-verdict .skv-kick{color:#e8cf86}.skv-verdict .skv-big{color:#ffe08a;font-size:24px}
+.skv-verdict .skv-keys{justify-content:center}.skv-verdict p{margin:6px 0 0;font-size:13px;line-height:1.4}.skv-verdict .skv-vline{font:italic 14px/1.4 Georgia,serif}
+.skv-verdict.soft{background:#2c4a3b}
+.skv-key.got.fifth{background:#b8902f;box-shadow:inset 0 0 0 2px #f3d98a,0 0 14px 3px rgba(240,201,90,.6)}
+.skv-key.next.shine{background:conic-gradient(#f3d98a 0 var(--p),#b8902f var(--p) 100%)}
+.skv-review,.skv-shop{margin-top:10px;background:#fffdf6;border:1px solid #e2d3a8;border-radius:14px;padding:10px 12px}
+.skv-review small,.skv-shop small{display:block;font:700 10px system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#7b6a3e}
+.skv-stars{color:#d7a72b;font-size:16px;letter-spacing:2px}.skv-stars i{font-style:normal;color:#e3d8bb}
+.skv-review p{margin:4px 0 3px;font:italic 15px/1.35 Georgia,serif;color:#1f2e25}.skv-review cite{font:normal 11px system-ui,sans-serif;color:#6b6b5a}
+.skv-shop{background:#eef4ec;border-color:#b9d1b8}.skv-shop p{margin:4px 0 0;font-size:13px;line-height:1.4;color:#25412f}.skv-shop .skv-tick{font-weight:600}.skv-shop .skv-std{font-size:12px;color:#4c5f51}
+.skv-tease{margin:10px 0 0;text-align:center;font:italic 14px/1.4 Georgia,serif;color:#3a463d}
+.skv-more{margin:12px 0 4px;border:1px dashed #d9c28a;border-radius:14px;background:#fffaf0}
+.skv-more>summary{cursor:pointer;list-style:none;padding:10px 12px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:#173a2b;font-size:14px}
+.skv-more>summary::-webkit-details-marker{display:none}.skv-more>summary::after{content:'▾';margin-left:auto;color:#8a6a1f}.skv-more[open]>summary::after{content:'▴'}
+.skv-more>summary small{flex-basis:100%;order:3;font-size:11px;color:#7a6331}.skv-more>summary::after{order:2}
+.skv-more-in{padding:0 10px 10px}.skv-more-actions{margin-top:10px}
+.skv-visit-kick{color:#8a6a1f!important}
+@media (prefers-reduced-motion:reduce){.skv-key.next{transition:none}}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+`;document.head.append(st);}
+skvRenderTitle();renderGrowth();
+/* ==== end SILVER KEY VISIT v1 ==== */
+
 /* Opening a credential link (?cert=...) shows that certificate. Kept last, after every course registers. */
 {const d=certParse(location.search);if(d)setTimeout(()=>certView(d),0);}
 

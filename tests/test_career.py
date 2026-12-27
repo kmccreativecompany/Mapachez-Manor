@@ -41,6 +41,7 @@ class Career(unittest.TestCase):
             nxt = self.page.locator('#modal-body button', has_text='→').first
             nxt.click()
         self.assertTrue(self.page.locator('#cr-shift').count(), 'The shift summary shows the career goal')
+        self.page.locator('#skv-more > summary').click()  # SILVER KEY VISIT v1: the career strip sits in "More from tonight"
         self.assertIn('1 more shift to Front Desk Agent', self.page.locator('#cr-shift').inner_text())
 
     def test_03_career_ladder_lists_all_seven_titles(self):

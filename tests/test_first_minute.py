@@ -73,19 +73,23 @@ class FirstMinute(base.Growth):
         self.assertFalse(self.page.locator('#next-step').is_visible())
         self.assertTrue(self.page.locator('#tasks .task-card').first.is_visible())
 
-    def test_05_returning_player_sees_continue_as_the_main_button(self):
+    def test_05_returning_player_sees_continue_first_under_the_shift_button(self):
+        # SILVER KEY VISIT v1: "Start shift" is the one big button; a saved evening's "Continue" leads the smaller buttons.
         self.first_guest_then_explore()
         self.page.locator('#modal-body button', has_text='Skip for now').click()
         self.page.wait_for_timeout(300)
         self.page.reload()
         self.page.locator('#continue').wait_for(state='visible')
         cls = self.page.evaluate("[...document.querySelectorAll('.title-actions > button:not([hidden])')].slice(0,2).map(b=>b.id+':'+b.className)")
-        self.assertEqual(cls, ['continue:primary-button', 'begin:glass-button'])
+        self.assertEqual(cls, ['continue:glass-button', 'begin:glass-button'])
+        self.assertIn('primary-button', self.page.locator('#title-quick').get_attribute('class'))
 
-    def test_06_new_player_still_sees_begin_as_the_main_button(self):
+    def test_06_new_player_sees_start_shift_as_the_main_button(self):
         self.page.locator('#mode-solo').click()
         self.page.keyboard.press('Escape')
-        self.assertIn('primary-button', self.page.locator('#begin').get_attribute('class'))
+        self.assertIn('primary-button', self.page.locator('#title-quick').get_attribute('class'))
+        self.assertIn('Start shift 1', self.page.locator('#title-quick').inner_text())
+        self.assertIn('glass-button', self.page.locator('#begin').get_attribute('class'))
         self.assertFalse(self.page.locator('#continue').is_visible())
 
     def test_07_hotel_pack_progress_follows_new_core_moments(self):
