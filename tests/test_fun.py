@@ -87,11 +87,11 @@ class CalmNight(Fun):
         self.assertEqual(f['mystery']['clues'], 1)
         self.assertEqual(f['comboBest'], 5)
         # One clue a night: a second shift the same day finds none and nobody is scolded.
-        self.page.locator('#shift-actions').get_by_role('button', name='Another quick shift').click()
+        self.page.locator('#shift-actions .skv-next').click()
         self.play_shift()
         self.assertEqual(self.page.locator('.fun-clue').count(), 0)
         self.assertEqual(self.fun()['mystery']['clues'], 1)
-        self.page.locator('#shift-actions').get_by_role('button', name='Manor notebook').click()
+        self.page.locator('#modal-body').get_by_role('button', name='Manor notebook').click()
         notebook = self.page.locator('#modal-body').inner_text()
         self.assertIn('Who keeps moving the lobby lilies?', notebook)
         self.assertIn('1 of 7 clues found', notebook)

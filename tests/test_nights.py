@@ -22,7 +22,7 @@ class Nights(base.Growth):
 
     def play_shift(self, again=False):
         if again:
-            self.page.locator('#shift-actions').get_by_role('button', name='Another quick shift').click()
+            self.page.locator('#shift-actions .skv-next').click()
         else:
             self.page.locator('#title-quick').click()
         for i in range(5):

@@ -114,6 +114,13 @@ class Growth(unittest.TestCase):
     def next_button(self):
         self.page.locator('#modal-body .gm-result .action-row .primary-button').click()
         self.desk_break()
+        self.open_more()
+
+    def open_more(self):
+        # SILVER KEY VISIT v1: tips, gifts, clues and the career strip fold into "More from tonight".
+        # Older checks read them, so unfold it the way a player would.
+        if self.page.locator('#skv-more:not([open]) > summary').count():
+            self.page.locator('#skv-more > summary').click()
 
     def desk_break(self):
         # FUN v2: calm quick shifts (from the second one on) have one 10-second desk game before guest 4.
@@ -159,7 +166,7 @@ class Growth(unittest.TestCase):
             titles.append(self.page.locator('#modal-heading').inner_text())
             self.answer(best=True)
         self.next_button()
-        self.page.locator('#shift-actions').get_by_role('button', name='Another quick shift').click()
+        self.page.locator('#shift-actions .skv-next').click()
         self.assertNotIn(first, titles)
         self.assertEqual(self.page.locator('#modal-heading').inner_text(), first, 'The missed guest comes back first')
         self.assertIn('second chance', self.page.locator('.gm-again').inner_text())
@@ -216,7 +223,7 @@ class Growth(unittest.TestCase):
         self.context.close()
         self.setUp({'width': 390, 'height': 844})
         self.page.locator('#begin').click()
-        self.page.wait_for_selector('#growth .growth-bar')
+        self.page.wait_for_selector('#skv-side .skv-chk')
         width = self.page.evaluate('document.documentElement.scrollWidth')
         self.assertLessEqual(width, 390)
         self.page.locator('#growth-shift').click()
